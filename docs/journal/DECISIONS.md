@@ -248,3 +248,15 @@
   --uninstall .` removes the hook; the sign-off/date commits themselves are not
   reversed in place — a correction gets a new dated entry, not an edit to this
   one.
+
+## 2026-10-29 — Collector repair and study-window handling
+
+- 2026-10-29 · Confirmed jj observer bypass with an empty controlled `jj commit` (`0fbe0004`): the default ledger remained at one event before and after; the Git observer is installed but jj does not invoke it. The CLI is also absent from the current shell PATH. Adopt a local 60-second LaunchAgent polling finalized `mine() ~ @` changes with pinned executable paths, salted change-ID deduplication, retry IDs, and an installation baseline excluding history. No remote collection or backfill. Scope is this checkout only. Reverse: boot out `com.contextsynapse.jj-collector` and restore the preserved Git observer if returning to Git; retain ledger and checkpoint evidence.
+
+- 2026-10-29 · Do not restart the confirmatory 30-day clock. The registered first event is 2026-09-27T23:53:20-04:00; the original 30-calendar-day window ended 2026-10-27T23:53:20-04:00 with insufficient collection. Apply the pre-specified first seven-day extension through 2026-11-03T23:53:20-05:00 (calendar days in America/New_York, across DST). Only collection counts were inspected; no P1–P4 outcomes were computed. The original event and zero days remain, and FALSIFICATION.md stays byte-for-byte unchanged. Instrument tests are not substantive observations. The interrupted window is insufficient for confirmatory conclusions; any future restarted study needs a separately versioned prospective protocol. Reverse: append a dated protocol amendment, never rewrite the original registration.
+
+## 2026-10-29 — Release reconciliation and architecture boundary
+
+- 2026-10-29 · Record the 2026-10-21 closure of PR #44 as superseded by main and duplicate of closed #27. The closure note records `git diff --diff-filter=A --name-only origin/main origin/rescue/ci-repair-p1-2026-09-16` returning zero files against main `51894f4`, with the branch missing driftReference and six test files. This establishes absence of branch-only files, not semantic equivalence; the accompanying commit-by-commit review is the justification for closure. No branch deleted. Reverse: reopen #44 for any newly demonstrated unique work, without merging the stale branch wholesale.
+
+- 2026-10-29 · Remove affect/biometric inference from the version backlog. Track A ADR-002 permanently excludes surveillance or inference of operator state; Track A ADR-001 requires explicit user confirmation for anchors and does not exempt opt-in webcam, cursor, or scroll inference from ADR-002. Explicit manual context choices remain permitted. Reverse: only a new explicit architecture decision can revisit the permanent boundary; an unchecked roadmap item is not authority.
