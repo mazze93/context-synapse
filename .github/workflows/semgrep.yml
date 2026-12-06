@@ -14,7 +14,11 @@ name: Semgrep
 jobs:
   semgrep:
     name: semgrep/ci
-    runs-on: self-hosted
+    # Was self-hosted, but no runner ever picked the job up: runs sat queued
+    # until GitHub cancelled them, so semgrep never reported. GitHub-hosted is
+    # free for this public repo and runs the same semgrep/semgrep container.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
     env:
