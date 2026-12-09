@@ -23,10 +23,11 @@ concurrency:
 jobs:
   semgrep:
     name: semgrep/ci
-    # GitHub-hosted, pinned OS. Previously self-hosted: when no runner was
-    # online the job sat queued for 24h and was cancelled (PR #59).
+    # Was self-hosted, but no runner ever picked the job up: runs sat queued
+    # until GitHub cancelled them, so semgrep never reported (#61). GitHub-hosted
+    # is free for this public repo; the OS is pinned rather than -latest.
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 15
     permissions:
       contents: read
     # Fork PRs never receive repository secrets, so the scan would fail on a
