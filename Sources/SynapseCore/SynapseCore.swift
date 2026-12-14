@@ -37,6 +37,56 @@ public struct AIConfig: Codable {
     }
 }
 
+/// Wire formats for the HTTP AI clients. Typed `Codable` shapes replace
+/// `[String: Any]` casting: a malformed or unexpected response fails decoding
+/// (reported as "Failed to parse response") instead of falling through chains
+/// of optional casts.
+enum AIWire {
+    struct ChatMessage: Encodable {
+        let role: String
+        let content: String
+    }
+
+    /// Request body shared by the OpenAI and Anthropic chat endpoints.
+    struct ChatRequest: Encodable {
+        let model: String
+        let messages: [ChatMessage]
+        let maxTokens: Int
+
+        enum CodingKeys: String, CodingKey {
+            case model, messages
+            case maxTokens = "max_tokens"
+        }
+    }
+
+    // Optional leaves keep the old behavior: a null/absent field is a parse
+    // failure (nil), not a crash or an empty string.
+    private struct OpenAIResponse: Decodable {
+        struct Choice: Decodable {
+            struct Message: Decodable { let content: String? }
+            let message: Message
+        }
+        let choices: [Choice]
+    }
+
+    private struct AnthropicResponse: Decodable {
+        struct Block: Decodable { let text: String? }
+        let content: [Block]
+    }
+
+    /// First choice's message content, or nil if the payload is not that shape.
+    @Sendable static func parseOpenAI(_ data: Data) -> String? {
+        let decoded = try? JSONDecoder().decode(OpenAIResponse.self, from: data)
+        return decoded?.choices.first?.message.content
+    }
+
+    /// First content block's text, or nil (e.g. a non-text first block).
+    @Sendable static func parseAnthropic(_ data: Data) -> String? {
+        let decoded = try? JSONDecoder().decode(AnthropicResponse.self, from: data)
+        return decoded?.content.first?.text
+    }
+}
+
 /// Base implementation for HTTP-based AI clients with security and error handling
 class BaseHTTPAIClient {
     private let session: URLSession
@@ -51,8 +101,8 @@ class BaseHTTPAIClient {
     func sendRequest(
         url: URL,
         headers: [String: String],
-        body: [String: Any],
-        responseParser: @escaping @Sendable ([String: Any]) -> String?,
+        body: AIWire.ChatRequest,
+        responseParser: @escaping @Sendable (Data) -> String?,
         completion: @escaping @Sendable (Result<String, Error>) -> Void
     ) {
         var request = URLRequest(url: url)
@@ -61,7 +111,7 @@ class BaseHTTPAIClient {
             request.setValue(value, forHTTPHeaderField: key)
         }
         
-        guard let httpBody = try? JSONSerialization.data(withJSONObject: body) else {
+        guard let httpBody = try? JSONEncoder().encode(body) else {
             completion(.failure(NSError(domain: "AIClient", code: -1, userInfo: [NSLocalizedDescriptionKey: "Failed to serialize request"])))
             return
         }
@@ -85,8 +135,7 @@ class BaseHTTPAIClient {
                 return
             }
             
-            guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-                  let content = responseParser(json) else {
+            guard let content = responseParser(data) else {
                 completion(.failure(NSError(domain: "AIClient", code: -1, userInfo: [NSLocalizedDescriptionKey: "Failed to parse response"])))
                 return
             }
@@ -121,20 +170,14 @@ public class OpenAIClient: AIClient {
             "Content-Type": "application/json"
         ]
         
-        let body: [String: Any] = [
-            "model": model,
-            "messages": [["role": "user", "content": prompt]],
-            "max_tokens": maxTokens
-        ]
-        
-        baseClient.sendRequest(url: url, headers: headers, body: body, responseParser: { json in
-            guard let choices = json["choices"] as? [[String: Any]],
-                  let message = choices.first?["message"] as? [String: Any],
-                  let content = message["content"] as? String else {
-                return nil
-            }
-            return content
-        }, completion: completion)
+        let body = AIWire.ChatRequest(
+            model: model,
+            messages: [.init(role: "user", content: prompt)],
+            maxTokens: maxTokens
+        )
+
+        baseClient.sendRequest(url: url, headers: headers, body: body,
+                               responseParser: AIWire.parseOpenAI, completion: completion)
     }
 }
 
@@ -164,19 +207,14 @@ public class AnthropicClient: AIClient {
             "anthropic-version": "2023-06-01"
         ]
         
-        let body: [String: Any] = [
-            "model": model,
-            "messages": [["role": "user", "content": prompt]],
-            "max_tokens": maxTokens
-        ]
-        
-        baseClient.sendRequest(url: url, headers: headers, body: body, responseParser: { json in
-            guard let content = json["content"] as? [[String: Any]],
-                  let text = content.first?["text"] as? String else {
-                return nil
-            }
-            return text
-        }, completion: completion)
+        let body = AIWire.ChatRequest(
+            model: model,
+            messages: [.init(role: "user", content: prompt)],
+            maxTokens: maxTokens
+        )
+
+        baseClient.sendRequest(url: url, headers: headers, body: body,
+                               responseParser: AIWire.parseAnthropic, completion: completion)
     }
 }
 
