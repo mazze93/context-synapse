@@ -409,7 +409,7 @@ var runContext: [String: String] = [
 ]
 runContext.merge(decaySnapshot.contextFields) { _, new in new }
 let run = SynapseCore.RunLog(
-    timestamp: ISO8601DateFormatter().string(from: Date()),
+    timestamp: ISO8601Timestamp.string(from: Date()),
     input: userQuery,
     chosenIntent: chosenIntent,
     chosenTone: chosenTone,

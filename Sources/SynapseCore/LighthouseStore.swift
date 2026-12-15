@@ -27,7 +27,7 @@ public struct LighthouseRecord: Codable, Equatable, Sendable {
     }
 
     public var setAtDate: Date? {
-        ISO8601DateFormatter().date(from: setAt)
+        ISO8601Timestamp.date(from: setAt)
     }
 
     public var content: SynapseContent {
@@ -59,7 +59,7 @@ extension SynapseCore {
             text: content.text,
             fileReferences: content.fileReferences,
             functionNames: content.functionNames,
-            setAt: ISO8601DateFormatter().string(from: date)
+            setAt: ISO8601Timestamp.string(from: date)
         )
         do {
             let data = try JSONEncoder().encode(record)
@@ -135,7 +135,7 @@ public enum BreadcrumbWriter {
                             at now: Date = Date()) {
         let line = breadcrumbLine(for: record, rotScore: rotScore, at: now)
         print(line)
-        let iso = ISO8601DateFormatter().string(from: now)
+        let iso = ISO8601Timestamp.string(from: now)
         let file = core.logDir.appendingPathComponent("breadcrumb-\(iso).txt")
         try? (line + "\n").data(using: .utf8)?.write(to: file, options: .atomic)
     }

@@ -660,7 +660,7 @@ public class SynapseCore {
     /// Write a run log atomically. Returns `false` on failure (already logged).
     @discardableResult
     public func logRun(_ run: RunLog) -> Bool {
-        let iso = ISO8601DateFormatter().string(from: Date())
+        let iso = ISO8601Timestamp.string(from: Date())
         let file = logDir.appendingPathComponent("run-\(iso).json")
         do {
             let data = try JSONEncoder().encode(run)
@@ -683,7 +683,7 @@ public class SynapseCore {
     /// Returns the on-device file URL, or `nil` on failure (already logged).
     @discardableResult
     public func recordAIBenchmark(_ report: AIBenchmarkReport) -> URL? {
-        let iso = ISO8601DateFormatter().string(from: Date())
+        let iso = ISO8601Timestamp.string(from: Date())
         let file = logDir.appendingPathComponent("ai-benchmark-\(iso).json")
         do {
             let data = try JSONEncoder().encode(report)
@@ -706,7 +706,7 @@ public class SynapseCore {
     public func exportState(to url: URL, metadata: [String: String] = [:]) -> Bool {
         let weights = loadOrCreateDefaultWeights()
         let regions = loadOrSeedRegions()
-        let exportDate = ISO8601DateFormatter().string(from: Date())
+        let exportDate = ISO8601Timestamp.string(from: Date())
         
         let bundle = ExportBundle(
             version: "1.0",
@@ -787,7 +787,7 @@ public class SynapseCore {
     /// Get or create user profile
     private func updateUserProfile() {
         let profileURL = usersDir.appendingPathComponent(currentUser).appendingPathComponent("profile.json")
-        let now = ISO8601DateFormatter().string(from: Date())
+        let now = ISO8601Timestamp.string(from: Date())
         
         if let data = try? Data(contentsOf: profileURL),
            var profile = try? JSONDecoder().decode(UserProfile.self, from: data) {
