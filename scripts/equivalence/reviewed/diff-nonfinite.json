@@ -1,0 +1,6 @@
+{
+  "case": "diff-nonfinite",
+  "exit_code": 1,
+  "stderr": "Cannot compare run logs: The operation couldn’t be completed. (SynapseCore.SessionDiff.DiffError error 0.)\n",
+  "stdout": ""
+}
