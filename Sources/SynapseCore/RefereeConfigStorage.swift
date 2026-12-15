@@ -13,7 +13,7 @@ extension SynapseCore {
 
     /// `…/ContextSynapse/users/<user>/referee.json`
     public var refereeConfigURL: URL {
-        configURL.deletingLastPathComponent().appendingPathComponent("referee.json")
+        configURL.deletingLastPathComponent().appending(component: "referee.json")
     }
 
     /// Load the persisted referee config, falling back to defaults
