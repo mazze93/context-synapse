@@ -1,0 +1,11 @@
+{
+  "assembledPrompt": "synthetic prompt",
+  "chosenDomain": "Work",
+  "chosenIntent": "Create",
+  "chosenTone": "Concise",
+  "context": {
+    "ui": "fixture"
+  },
+  "input": "SYNTHETIC fixture - not real data",
+  "timestamp": "2000-01-03T00:00:00Z"
+}

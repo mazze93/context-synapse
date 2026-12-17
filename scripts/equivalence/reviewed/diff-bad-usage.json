@@ -1,0 +1,6 @@
+{
+  "case": "diff-bad-usage",
+  "exit_code": 2,
+  "stderr": "Usage: contextsynapse --session-diff <before-run.json> <after-run.json>\n",
+  "stdout": ""
+}
