@@ -97,7 +97,7 @@ public struct AIProvenanceRecord: Codable, Sendable, Equatable {
                 unavailabilityReason: String?,
                 supportedLanguages: [String],
                 environment: AIEnvironment = .current(),
-                capturedAt: String = ISO8601DateFormatter().string(from: Date())) {
+                capturedAt: String = ISO8601Timestamp.string(from: Date())) {
         self.framework = framework
         self.modelIdentity = modelIdentity
         self.execution = execution
@@ -130,7 +130,7 @@ public struct AIBenchmarkReport: Codable, Sendable, Equatable {
                 prompt: String,
                 latenciesMs: [Double],
                 provenance: AIProvenanceRecord,
-                capturedAt: String = ISO8601DateFormatter().string(from: Date())) {
+                capturedAt: String = ISO8601Timestamp.string(from: Date())) {
         self.label = label
         self.prompt = prompt
         self.iterations = latenciesMs.count

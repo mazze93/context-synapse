@@ -328,25 +328,25 @@ public class SynapseCore {
     /// before any directory creation, profile update, or default-state seeding.
     public convenience init(folderName: String = "ContextSynapse", user: String, baseOverride: URL? = nil) throws {
         let root = baseOverride ?? FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent("Library").appendingPathComponent("Application Support")
-        try UserStorage.validate(user, usersDir: root.appendingPathComponent(folderName).appendingPathComponent("users"))
+            .appending(component: "Library").appending(component: "Application Support")
+        try UserStorage.validate(user, usersDir: root.appending(component: folderName).appending(component: "users"))
         self.init(folderName: folderName, storageUser: user, baseOverride: baseOverride)
     }
 
     private init(folderName: String, storageUser: String, baseOverride: URL?) {
         let home = fm.homeDirectoryForCurrentUser
         let storageRoot = baseOverride
-            ?? home.appendingPathComponent("Library").appendingPathComponent("Application Support")
-        let baseDir = storageRoot.appendingPathComponent(folderName)
+            ?? home.appending(component: "Library").appending(component: "Application Support")
+        let baseDir = storageRoot.appending(component: folderName)
         self.appSupport = baseDir
-        self.usersDir = baseDir.appendingPathComponent("users")
+        self.usersDir = baseDir.appending(component: "users")
         self.currentUser = storageUser
         
         // Create user-specific directories
-        let userDir = usersDir.appendingPathComponent(storageUser)
-        self.configURL = userDir.appendingPathComponent("config.json")
-        self.regionsURL = userDir.appendingPathComponent("regions.json")
-        self.logDir = userDir.appendingPathComponent("logs")
+        let userDir = usersDir.appending(component: storageUser)
+        self.configURL = userDir.appending(component: "config.json")
+        self.regionsURL = userDir.appending(component: "regions.json")
+        self.logDir = userDir.appending(component: "logs")
         
         // Create directories with better error handling
         do {
@@ -660,8 +660,8 @@ public class SynapseCore {
     /// Write a run log atomically. Returns `false` on failure (already logged).
     @discardableResult
     public func logRun(_ run: RunLog) -> Bool {
-        let iso = ISO8601DateFormatter().string(from: Date())
-        let file = logDir.appendingPathComponent("run-\(iso).json")
+        let iso = ISO8601Timestamp.string(from: Date())
+        let file = logDir.appending(component: "run-\(iso).json")
         do {
             let data = try JSONEncoder().encode(run)
             try data.write(to: file, options: .atomic)
@@ -683,8 +683,8 @@ public class SynapseCore {
     /// Returns the on-device file URL, or `nil` on failure (already logged).
     @discardableResult
     public func recordAIBenchmark(_ report: AIBenchmarkReport) -> URL? {
-        let iso = ISO8601DateFormatter().string(from: Date())
-        let file = logDir.appendingPathComponent("ai-benchmark-\(iso).json")
+        let iso = ISO8601Timestamp.string(from: Date())
+        let file = logDir.appending(component: "ai-benchmark-\(iso).json")
         do {
             let data = try JSONEncoder().encode(report)
             try data.write(to: file, options: .atomic)
@@ -706,7 +706,7 @@ public class SynapseCore {
     public func exportState(to url: URL, metadata: [String: String] = [:]) -> Bool {
         let weights = loadOrCreateDefaultWeights()
         let regions = loadOrSeedRegions()
-        let exportDate = ISO8601DateFormatter().string(from: Date())
+        let exportDate = ISO8601Timestamp.string(from: Date())
         
         let bundle = ExportBundle(
             version: "1.0",
@@ -786,8 +786,8 @@ public class SynapseCore {
     
     /// Get or create user profile
     private func updateUserProfile() {
-        let profileURL = usersDir.appendingPathComponent(currentUser).appendingPathComponent("profile.json")
-        let now = ISO8601DateFormatter().string(from: Date())
+        let profileURL = usersDir.appending(component: currentUser).appending(component: "profile.json")
+        let now = ISO8601Timestamp.string(from: Date())
         
         if let data = try? Data(contentsOf: profileURL),
            var profile = try? JSONDecoder().decode(UserProfile.self, from: data) {
@@ -818,7 +818,7 @@ public class SynapseCore {
         
         var profiles: [UserProfile] = []
         for userDir in userDirs where userDir.hasDirectoryPath {
-            let profileURL = userDir.appendingPathComponent("profile.json")
+            let profileURL = userDir.appending(component: "profile.json")
             if let data = try? Data(contentsOf: profileURL),
                let profile = try? JSONDecoder().decode(UserProfile.self, from: data) {
                 profiles.append(profile)

@@ -27,7 +27,7 @@ public struct LighthouseRecord: Codable, Equatable, Sendable {
     }
 
     public var setAtDate: Date? {
-        ISO8601DateFormatter().date(from: setAt)
+        ISO8601Timestamp.date(from: setAt)
     }
 
     public var content: SynapseContent {
@@ -42,14 +42,14 @@ extension SynapseCore {
     /// Canonical location: alongside config.json in the user dir
     /// (`…/ContextSynapse/users/<user>/lighthouse.json`).
     public var lighthouseURL: URL {
-        configURL.deletingLastPathComponent().appendingPathComponent("lighthouse.json")
+        configURL.deletingLastPathComponent().appending(component: "lighthouse.json")
     }
 
     /// Legacy location written by the pre-0.4 CLI
     /// (`…/ContextSynapse/<user>/lighthouse.json` — note: outside users/).
     /// Read-only fallback; saves always go to the canonical path.
     var legacyLighthouseURL: URL {
-        appSupport.appendingPathComponent(currentUser).appendingPathComponent("lighthouse.json")
+        appSupport.appending(component: currentUser).appending(component: "lighthouse.json")
     }
 
     @discardableResult
@@ -59,7 +59,7 @@ extension SynapseCore {
             text: content.text,
             fileReferences: content.fileReferences,
             functionNames: content.functionNames,
-            setAt: ISO8601DateFormatter().string(from: date)
+            setAt: ISO8601Timestamp.string(from: date)
         )
         do {
             let data = try JSONEncoder().encode(record)
@@ -103,7 +103,7 @@ extension SynapseCore {
     /// Session state persisted by SynapseManager (v0.4):
     /// `…/ContextSynapse/users/<user>/session.json`
     public var sessionURL: URL {
-        configURL.deletingLastPathComponent().appendingPathComponent("session.json")
+        configURL.deletingLastPathComponent().appending(component: "session.json")
     }
 
     /// Convenience: a SynapseManager wired to this core's session file and
@@ -135,8 +135,8 @@ public enum BreadcrumbWriter {
                             at now: Date = Date()) {
         let line = breadcrumbLine(for: record, rotScore: rotScore, at: now)
         print(line)
-        let iso = ISO8601DateFormatter().string(from: now)
-        let file = core.logDir.appendingPathComponent("breadcrumb-\(iso).txt")
+        let iso = ISO8601Timestamp.string(from: now)
+        let file = core.logDir.appending(component: "breadcrumb-\(iso).txt")
         try? (line + "\n").data(using: .utf8)?.write(to: file, options: .atomic)
     }
 }

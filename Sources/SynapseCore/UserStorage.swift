@@ -29,13 +29,13 @@ enum UserStorage {
             throw ValidationError.invalidIdentifier
         }
         let fm = FileManager.default
-        let directory = usersDir.appendingPathComponent(user)
+        let directory = usersDir.appending(component: user)
         if fm.fileExists(atPath: directory.path) {
             // Refuse case/normalization aliases on case-insensitive volumes even
             // if the old directory has no profile. Never overwrite its identity.
             let names = try fm.contentsOfDirectory(atPath: usersDir.path)
             guard names.contains(user) else { throw ValidationError.conflictingOwner }
-            let profileURL = directory.appendingPathComponent("profile.json")
+            let profileURL = directory.appending(component: "profile.json")
             if fm.fileExists(atPath: profileURL.path) {
                 let profile = try JSONDecoder().decode(UserProfile.self, from: Data(contentsOf: profileURL))
                 guard profile.id == user else { throw ValidationError.conflictingOwner }
@@ -48,7 +48,7 @@ enum UserStorage {
             }
             let legacy = user.components(separatedBy: CharacterSet(charactersIn: "/\\:.")).joined()
             if legacy != user, !legacy.isEmpty,
-               fm.fileExists(atPath: usersDir.appendingPathComponent(legacy).path) {
+               fm.fileExists(atPath: usersDir.appending(component: legacy).path) {
                 // Report the name as stored on disk: on a case-insensitive volume
                 // `legacy` may match a directory spelled differently, and only the
                 // stored spelling passes the exact-name check above.
