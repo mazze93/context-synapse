@@ -12,8 +12,8 @@
 #   candidate  baseline vs the build under test
 #
 # Needs: reprocheck (https://github.com/mazze93/reprocheck, v0.1.1), python3.
-# Fixtures are synthetic. NOTE: a throwaway HOME does not redirect state on macOS;
-# safety rests on every case being --session-diff (see run_cli.py docstring).
+# Fixtures are synthetic. State is sandboxed via CFFIXED_USER_HOME (see
+# run_cli.py); cases remain --session-diff-only as defense in depth.
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

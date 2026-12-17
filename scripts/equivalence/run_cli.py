@@ -11,15 +11,17 @@ The binary comes from the environment, never from a committed path:
     CS_BASELINE_BIN   build of the reference revision (e.g. main)
     CS_CANDIDATE_BIN  build under test
 
-Safety -- READ THIS. Overriding HOME does NOT redirect state: on macOS,
-FileManager.homeDirectoryForCurrentUser ignores $HOME (verified: it still
-returns /Users/<you> with HOME overridden), and the CLI has no storage-root
-override. So nothing here sandboxes state. What keeps this harness safe is
-that every case is --session-diff, which exits BEFORE SynapseCore
-initialises (SessionDiffCommand), so it never opens the real ledger or
-profile. CASES below is asserted to stay that way; do not add stateful verbs
-(--record, --export-events, --events-summary, --export/--import, queries)
-until the CLI has a storage-root override. Fixtures are synthetic.
+Safety. On macOS, FileManager.homeDirectoryForCurrentUser follows
+CFFIXED_USER_HOME (not $HOME). Existing CLI tests already rely on that; this
+harness does the same and points CFFIXED_USER_HOME (plus HOME) at a throwaway
+directory so a candidate that initialises SynapseCore cannot touch the real
+Application Support tree or study ledger. CONTEXT_SYNAPSE_HOME is set for
+instrument scripts that honour it; the Swift binary does not read it.
+
+Defense in depth: every case is still --session-diff, which exits before
+SynapseCore initialises. CASES below is asserted to stay that way; do not add
+stateful verbs (--record, --export-events, …) without keeping the
+CFFIXED_USER_HOME sandbox. Fixtures are synthetic.
 """
 import json
 import os
@@ -40,7 +42,8 @@ CASES = {
     "diff-bad-usage": ["--session-diff", str(FX / "before-snapshot.json")],
 }
 
-# Guard: only --session-diff may run here, because it never touches real state.
+# Guard: only --session-diff may run here; stateful verbs need the sandbox below
+# and still deserve an explicit review before being added.
 for _name, _args in CASES.items():
     assert _args and _args[0] == "--session-diff", f"{_name}: stateful verbs are not allowed"
 
@@ -49,10 +52,12 @@ Blind to: any CLI verb other than --session-diff; behavior that needs live
 state (ledger, config, regions); the SwiftUI app; network clients (AIClient);
 timing or concurrency behavior. Compares stdout/exit code/stderr text only, so
 a change that preserves those but alters side effects is invisible here.
-Does NOT sandbox state: a throwaway HOME is not honored by Foundation, so only
---session-diff (which exits before state init) is safe to run; the instrument
-verbs (--record, --export-events, --events-summary) are deliberately uncovered.
-Fixtures are synthetic. A passing run means 'identical on these 4 cases'."""
+State is sandboxed via CFFIXED_USER_HOME (and HOME) to a throwaway directory —
+the same redirect existing CLI tests use — so SynapseCore cannot reach the
+real Application Support tree. Instrument scripts that honour
+CONTEXT_SYNAPSE_HOME are pointed at the same scratch. Cases remain
+--session-diff-only as defense in depth. Fixtures are synthetic. A passing
+run means 'identical on these 4 cases'."""
 
 
 def run(label: str, case: str) -> int:
@@ -65,8 +70,14 @@ def run(label: str, case: str) -> int:
         print(f"{env_key} must name an executable build", file=sys.stderr)
         return 2
     with tempfile.TemporaryDirectory() as scratch:
-        # HOME is overridden for hygiene only; it does NOT redirect state (see docstring).
-        env = {"PATH": "/usr/bin:/bin", "HOME": scratch, "CONTEXT_SYNAPSE_HOME": scratch}
+        # CFFIXED_USER_HOME is what FileManager.homeDirectoryForCurrentUser
+        # honours on macOS (HOME alone is not enough). Match UserIdentifierCLITests.
+        env = {
+            "PATH": "/usr/bin:/bin",
+            "HOME": scratch,
+            "CFFIXED_USER_HOME": scratch,
+            "CONTEXT_SYNAPSE_HOME": os.path.join(scratch, "Library", "Application Support", "ContextSynapse"),
+        }
         proc = subprocess.run([binary, *CASES[case]], env=env, cwd=scratch,
                               capture_output=True, text=True, timeout=60)
     out = {"case": case, "exit_code": proc.returncode, "stdout": proc.stdout, "stderr": proc.stderr}
