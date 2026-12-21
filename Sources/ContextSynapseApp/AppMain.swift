@@ -63,7 +63,7 @@ final class AppViewModel: ObservableObject {
         assembledPrompt = prompt
 
         let run = SynapseCore.RunLog(
-            timestamp: ISO8601DateFormatter().string(from: Date()),
+            timestamp: ISO8601Timestamp.string(from: Date()),
             input: queryText,
             chosenIntent: intent,
             chosenTone: tone,

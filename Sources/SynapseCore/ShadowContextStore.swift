@@ -38,7 +38,7 @@ public final class ShadowContextStore {
     public init(core: SynapseCore, verifyActiveContext: Bool = true) throws {
         self.core = core
         root = core.configURL.deletingLastPathComponent()
-        indexURL = root.appendingPathComponent("contexts.json")
+        indexURL = root.appending(component: "contexts.json")
         if FileManager.default.fileExists(atPath: indexURL.path) {
             do {
                 index = try JSONDecoder().decode(Index.self, from: Data(contentsOf: indexURL))
@@ -64,14 +64,14 @@ public final class ShadowContextStore {
     }
 
     private func directory(_ id: String) -> URL {
-        id == "primary" ? root : root.appendingPathComponent("contexts").appendingPathComponent(id)
+        id == "primary" ? root : root.appending(component: "contexts").appending(component: id)
     }
-    public var sessionURL: URL { directory(activeID).appendingPathComponent("session.json") }
+    public var sessionURL: URL { directory(activeID).appending(component: "session.json") }
 
     public func loadLighthouse() throws -> LighthouseRecord? {
         if index.cleared.contains(activeID) { return nil }
         if activeID == "primary" { return core.loadLighthouseRecord() }
-        let url = directory(activeID).appendingPathComponent("lighthouse.json")
+        let url = directory(activeID).appending(component: "lighthouse.json")
         return try JSONDecoder().decode(LighthouseRecord.self, from: Data(contentsOf: url))
     }
 
@@ -81,8 +81,8 @@ public final class ShadowContextStore {
         } else {
             let record = LighthouseRecord(id: content.id, text: content.text,
                 fileReferences: content.fileReferences, functionNames: content.functionNames,
-                setAt: ISO8601DateFormatter().string(from: now))
-            try JSONEncoder().encode(record).write(to: directory(activeID).appendingPathComponent("lighthouse.json"), options: .atomic)
+                setAt: ISO8601Timestamp.string(from: now))
+            try JSONEncoder().encode(record).write(to: directory(activeID).appending(component: "lighthouse.json"), options: .atomic)
             if index.cleared.contains(activeID) {
                 var next = index; next.cleared.removeAll { $0 == activeID }
                 try commit(next)
@@ -114,10 +114,10 @@ public final class ShadowContextStore {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true,
                                                attributes: [.posixPermissions: 0o700])
         let anchor = LighthouseRecord(id: UUID().uuidString, text: label,
-            setAt: ISO8601DateFormatter().string(from: now))
-        try JSONEncoder().encode(anchor).write(to: folder.appendingPathComponent("lighthouse.json"), options: .atomic)
+            setAt: ISO8601Timestamp.string(from: now))
+        try JSONEncoder().encode(anchor).write(to: folder.appending(component: "lighthouse.json"), options: .atomic)
         let session = SessionState(startedAt: now, lighthouseID: anchor.id)
-        try JSONEncoder().encode(session).write(to: folder.appendingPathComponent("session.json"), options: .atomic)
+        try JSONEncoder().encode(session).write(to: folder.appending(component: "session.json"), options: .atomic)
         var next = index
         next.contexts.append(id)
         next.shadow = id
@@ -130,7 +130,7 @@ public final class ShadowContextStore {
         // Verify the destination before selecting it.
         if index.primary != "primary" {
             _ = try JSONDecoder().decode(LighthouseRecord.self, from: Data(contentsOf:
-                directory(index.primary).appendingPathComponent("lighthouse.json")))
+                directory(index.primary).appending(component: "lighthouse.json")))
         }
         var next = index; next.shadow = nil
         try commit(next)
