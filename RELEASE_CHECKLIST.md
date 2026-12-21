@@ -8,6 +8,7 @@
 - [ ] `swift package resolve` completes without unexpected dependency changes.
 - [ ] `swift build -c release` succeeds locally.
 - [ ] `swift test` succeeds locally.
+- [ ] `CHANGELOG.md` has a section headed `## [vX.Y.Z]` matching the tag. The release workflow extracts that section (via `scripts/release/extract_changelog_section.sh`) and uses it as the release body; if the section is missing, the workflow falls back to `--generate-notes` and you'll ship a commit-list body.
 - [ ] The CLI binary name is still `contextsynapse` or the workflow configuration block was updated to match.
 - [ ] `default_config.json`, `README.md`, `INSTALL.md`, `SECURITY.md`, and `LICENSE` are present and current.
 - [ ] No local-only files, archives, caches, or operator artifacts are staged for release.

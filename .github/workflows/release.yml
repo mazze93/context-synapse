@@ -400,6 +400,14 @@ jobs:
       contents: write
 
     steps:
+      - name: Check out repository at release ref
+        # Needed so scripts/release/extract_changelog_section.sh can read
+        # the CHANGELOG.md that was committed with this tag.
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prepare.outputs.source_ref }}
+          persist-credentials: false
+
       - name: Download release bundle
         # publish runs with contents: write — pin to a full commit SHA so tag
         # movement can't change privileged release code. Dependabot bumps the
@@ -422,12 +430,29 @@ jobs:
             files+=("${file}")
           done < <(find dist -type f -print0 | sort -z)
 
+          # Source of truth for release notes: the CHANGELOG section that
+          # matches this tag. If none exists, fall back to GitHub's
+          # auto-generated commit-list notes so a release can still cut.
+          notes_file="${RUNNER_TEMP}/release-notes.md"
+          script="${GITHUB_WORKSPACE}/scripts/release/extract_changelog_section.sh"
+          notes_arg=()
+          if [[ -x "${script}" ]] && "${script}" "${tag}" > "${notes_file}" 2>/dev/null \
+             && [[ -s "${notes_file}" ]]; then
+            echo "Release notes sourced from CHANGELOG.md section for ${tag}"
+            notes_arg=("--notes-file" "${notes_file}")
+          else
+            echo "No CHANGELOG section for ${tag}; falling back to --generate-notes"
+            notes_arg=("--generate-notes")
+          fi
+
           if gh release view "${tag}" >/dev/null 2>&1; then
+            # A release that pre-existed this run (someone drafted it first)
+            # keeps its body; we only replace the artifact set.
             gh release upload "${tag}" "${files[@]}" --clobber
           else
             gh release create "${tag}" "${files[@]}" \
               --title "${tag}" \
-              --generate-notes
+              "${notes_arg[@]}"
           fi
 
   dry-run-summary:
