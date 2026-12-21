@@ -7,6 +7,51 @@ and the API is not frozen — breaking changes are possible between minor versio
 This file supersedes the earlier `IMPROVEMENTS.md` and `REVIEW.md` snapshots,
 whose still-accurate content has been folded in below.
 
+## [v0.4.0] — 2026-12-21
+
+### Added
+- Explicit **Shadow Context forks, return and promotion** with anchor-specific
+  histories (#53).
+- **Session-diff CLI** comparing two saved run-log decay snapshots without
+  writing state (`--session-diff`) (#52). Endpoints only — no reconstructed
+  trajectory.
+- **Codegraph tools**: deterministic code-graph generation, git-history fold,
+  and Obsidian vault review (#59).
+- **Reprocheck harness** proving CLI builds match a captured reference
+  baseline (#64), locking the CLI reproducibility floor before Swift 6
+  concurrency changes land.
+- **Landing site** served from `contextsynapse.mazzeleczzare.com` via
+  Cloudflare Workers static assets (#45).
+- Claude Code GitHub Action workflow for PR automation (#41).
+- Study-protocol sign-off: run-1 closed, run-2 pre-registered under the
+  directed-work sign-off rule (#55).
+
+### Changed
+- User-state preservation and identifier validation without lossy aliases
+  (#40).
+- AI clients: hand-rolled `JSONSerialization` paths replaced with `Codable`
+  wire types (#62).
+- `AppViewModel` isolated to `@MainActor` so GUI-owned state can only be
+  touched from the main actor (#63).
+- All ISO-8601 timestamps routed through a single `ISO8601Timestamp` helper
+  so format choices are declared once (#65).
+- Release notes, roadmap, and inference-boundary documentation reconciled
+  against shipped code (#51).
+
+### CI & tooling
+- Semgrep moved to a GitHub-hosted runner with a 15-minute timeout (#61,
+  `f7fc088`).
+- Routine `actions-dependencies` group bumps (#46, #47, #48, #49, #56, #58,
+  #60) and `claude-code-action` bump.
+
+### Fixed
+- Study collection restored for `jj` workflows (#50).
+- Instrument observer post-commit firing verified under real hook execution.
+
+### Notes
+- Swift 6 language-mode adoption is intentionally **not** in this tag; it
+  is queued as the v0.5.0 cutover (PRs #67, #68).
+
 ## [v0.3.0] — 2026-09-21
 
 ### Added
@@ -65,5 +110,7 @@ whose still-accurate content has been folded in below.
   rather than failing silently.
 
 [Unreleased]: https://github.com/mazze93/context-synapse/commits/main
+
+[v0.4.0]: https://github.com/mazze93/context-synapse/releases/tag/v0.4.0
 
 [v0.3.0]: https://github.com/mazze93/context-synapse/releases/tag/v0.3.0
