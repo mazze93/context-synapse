@@ -1,0 +1,15 @@
+{
+  "assembledPrompt": "synthetic prompt",
+  "chosenDomain": "Work",
+  "chosenIntent": "Create",
+  "chosenTone": "Concise",
+  "context": {
+    "decayWeight": "nan",
+    "interventionFired": "false",
+    "lighthouseSaliency": "0.800000",
+    "refereeMode": "functional",
+    "rotScore": "0.200000"
+  },
+  "input": "SYNTHETIC fixture - not real data",
+  "timestamp": "2000-01-04T00:00:00Z"
+}

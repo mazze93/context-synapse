@@ -1,0 +1,6 @@
+{
+  "case": "diff-missing-snapshot",
+  "exit_code": 0,
+  "stderr": "",
+  "stdout": "Run snapshots: 2000-01-03T00:00:00Z → 2000-01-02T00:00:00Z\ndecay weight: unavailable → 0.600000 (delta unavailable)\nrot score: unavailable → 0.400000 (delta unavailable)\nlighthouse saliency: unavailable → 0.600000 (delta unavailable)\nreferee: unavailable → abrasive\nintervention: unavailable → true\nTwo endpoints only; no intermediate trajectory is inferred.\n"
+}

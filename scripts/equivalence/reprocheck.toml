@@ -1,0 +1,81 @@
+# Behavior-equivalence check for the contextsynapse CLI (--session-diff).
+# Compares a baseline build against a candidate build on synthetic fixtures.
+# Run via check.sh; see run_cli.py `limits` for what this is blind to.
+version = 1
+repetitions = 2
+
+[[case]]
+name = "diff-normal"
+expected = "reviewed/diff-normal.json"
+forbidden_keys = ["apiKey", "api_key", "access_token"]
+canaries = ["REAL-DATA-CANARY"]
+[case.pins]
+"reviewed/diff-normal.json" = "85c4eafbdf8e65516dac1e7842aa0af09926d223af41e446534aa9c139e218a7"
+[case.assertions]
+"/exit_code" = 0
+"/case" = "diff-normal"
+
+[[case.variant]]
+name = "baseline"
+command = ["python3", "-I", "run_cli.py", "run", "baseline", "diff-normal"]
+
+[[case.variant]]
+name = "candidate"
+command = ["python3", "-I", "run_cli.py", "run", "candidate", "diff-normal"]
+
+[[case]]
+name = "diff-missing-snapshot"
+expected = "reviewed/diff-missing-snapshot.json"
+forbidden_keys = ["apiKey", "api_key", "access_token"]
+canaries = ["REAL-DATA-CANARY"]
+[case.pins]
+"reviewed/diff-missing-snapshot.json" = "f6bd5bf4aef1b69b60e6203da27c546cd63d3ff79b15f75de39fe230ecb3a71d"
+[case.assertions]
+"/exit_code" = 0
+"/case" = "diff-missing-snapshot"
+
+[[case.variant]]
+name = "baseline"
+command = ["python3", "-I", "run_cli.py", "run", "baseline", "diff-missing-snapshot"]
+
+[[case.variant]]
+name = "candidate"
+command = ["python3", "-I", "run_cli.py", "run", "candidate", "diff-missing-snapshot"]
+
+[[case]]
+name = "diff-nonfinite"
+expected = "reviewed/diff-nonfinite.json"
+forbidden_keys = ["apiKey", "api_key", "access_token"]
+canaries = ["REAL-DATA-CANARY"]
+[case.pins]
+"reviewed/diff-nonfinite.json" = "645fe12a191c25716f24dbf2ad757d0516bb6ef6f6767047e40e4be7889124dc"
+[case.assertions]
+"/exit_code" = 1
+"/case" = "diff-nonfinite"
+
+[[case.variant]]
+name = "baseline"
+command = ["python3", "-I", "run_cli.py", "run", "baseline", "diff-nonfinite"]
+
+[[case.variant]]
+name = "candidate"
+command = ["python3", "-I", "run_cli.py", "run", "candidate", "diff-nonfinite"]
+
+[[case]]
+name = "diff-bad-usage"
+expected = "reviewed/diff-bad-usage.json"
+forbidden_keys = ["apiKey", "api_key", "access_token"]
+canaries = ["REAL-DATA-CANARY"]
+[case.pins]
+"reviewed/diff-bad-usage.json" = "06678b19e1e3c30aa39908ae40d8c3bf4a8f065c8c1bf27c214e52943038a22b"
+[case.assertions]
+"/exit_code" = 2
+"/case" = "diff-bad-usage"
+
+[[case.variant]]
+name = "baseline"
+command = ["python3", "-I", "run_cli.py", "run", "baseline", "diff-bad-usage"]
+
+[[case.variant]]
+name = "candidate"
+command = ["python3", "-I", "run_cli.py", "run", "candidate", "diff-bad-usage"]
