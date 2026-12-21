@@ -75,6 +75,10 @@ jobs:
           git rev-parse -q --verify "${base}" >/dev/null 2>&1 || base="HEAD^"
           scripts/ops/check_journal_append.sh "${base}"
 
+      - name: Test changelog extraction
+        shell: bash
+        run: scripts/ops/test_extract_changelog.sh
+
       - name: Verify tracked generated and editor artifacts
         shell: bash
         run: |
