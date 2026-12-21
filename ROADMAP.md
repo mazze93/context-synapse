@@ -1,7 +1,7 @@
 # Context Synapse — Roadmap
 
-> Last updated: May 30, 2026  
-> Version: 0.3.0-decay (active development)
+> Last updated: 2026-12-21  
+> Version: v0.4.0 (released)
 
 ---
 
@@ -50,26 +50,39 @@ Architecture decisions live in [`docs/adr/`](docs/adr/) — start with the
 
 ---
 
-## v0.4.0 — Rot Layer + Lighthouse
+## v0.4.0 — Rot Layer + Lighthouse ✅ RELEASED (2026-12-21)
 
-Partially shipped in the v0.3.0 tag. No v0.4.0 release tag exists yet.
-The read-only session-diff CLI shipped on main in #52 (untagged). Next:
-explicit Shadow Context forks and promotion with anchor-specific histories (#53). The manager does
-not yet apply `cauterizedDecayConstant`; keep that integration open.
-
-- [x] `SynapseManager.swift` — persisted session synapses, explicit lighthouse binding, circuit passes, and RSA epochs (included in v0.3.0; shadow forks remain below)
+### Shipped
+- [x] `SynapseManager.swift` — persisted session synapses, explicit lighthouse binding, circuit passes, and RSA epochs
 - [x] Explicit lighthouse designation with `--lighthouse`; inferred anchors are excluded by ADR-001
 - [x] CLI lighthouse re-sync breadcrumb (SwiftUI integration remains separate): `⚓ Lighthouse: [description] — saliency [X]% — last touched [N]min ago`
-- [ ] Shadow Context fork mechanism (side-quest sandbox, breadcrumb trail)
-- Removed: cursor/scroll/webcam inference of operator state (Track A ADR-002 permanent boundary; opt-in does not override it)
-- [x] Session diff CLI command: `--session-diff` compares two saved run logs' decay/rot/lighthouse snapshots (#52, on main, untagged; endpoints only, no reconstructed trajectory)
+- [x] **Shadow Context fork mechanism** — explicit forks, return, and promotion with anchor-specific histories (#53)
+- [x] **Session diff CLI** (`--session-diff`): compares two saved run logs' decay/rot/lighthouse snapshots without state writes (#52; endpoints only, no reconstructed trajectory)
+- [x] **Codegraph tools**: deterministic code-graph generation, git-history fold, Obsidian vault review (#59)
+- [x] **Reprocheck harness** — pins four synthetic `--session-diff` outputs against a baseline build so the Swift 6 cutover can't silently drift them (#64); does not cover stateful verbs or concurrency (see `scripts/equivalence/run_cli.py` `limits`)
+- [x] AI clients refactored onto `Codable` wire types (#62); `AppViewModel` isolated to `@MainActor` (#63); ISO-8601 timestamps centralized (#65)
+- [x] Landing site at `contextsynapse.mazzeleczzare.com` (#45)
+- [x] User-state preservation + identifier validation without lossy aliases (#40)
+- Removed (permanent): cursor/scroll/webcam inference of operator state (Track A ADR-002 permanent boundary; opt-in does not override it)
+
+### Deferred into v0.5.0
 - [ ] `SynapseManager` integration: detect `requiresCauterization`, apply cauterized decay constant
-- [ ] Lighthouse promotion workflow: explicit user choice to make side-quest the new primary
+- [ ] **SwiftUI** lighthouse promotion flow — the CLI already supports promoting a shadow via `--promote-shadow` (shipped in #53); the deferred work is the app-side surface
 
 ---
 
-## v0.5.0 — Referee + Friction UI
+## v0.5.0 — Swift 6 Cutover + Referee UI
 
+The Swift 6 language-mode adoption is the headline change — significant enough
+to warrant its own minor version rather than being folded into v0.4.
+
+### Queued now (open PRs)
+- [ ] `swift-tools-version:6.0` and `SynapseCore` in Swift 6 language mode (#67)
+- [ ] `contextsynapse` CLI in Swift 6 language mode (#68)
+
+### Still ahead
+- [ ] `SynapseManager` integration: detect `requiresCauterization`, apply cauterized decay constant (deferred from v0.4)
+- [ ] **SwiftUI** lighthouse promotion flow (deferred from v0.4; the CLI already ships `--promote-shadow` via #53)
 - [ ] Friction slider in SwiftUI app (`referee.mode` toggle: functional ↔ abrasive)
 - [ ] Context Intervention UI: surface `ContextIntervention.formattedMessage` with action buttons
 - [ ] AbrasiveReferee cooldown persistence across sessions
