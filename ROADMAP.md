@@ -59,7 +59,7 @@ Architecture decisions live in [`docs/adr/`](docs/adr/) — start with the
 - [x] **Shadow Context fork mechanism** — explicit forks, return, and promotion with anchor-specific histories (#53)
 - [x] **Session diff CLI** (`--session-diff`): compares two saved run logs' decay/rot/lighthouse snapshots without state writes (#52; endpoints only, no reconstructed trajectory)
 - [x] **Codegraph tools**: deterministic code-graph generation, git-history fold, Obsidian vault review (#59)
-- [x] **Reprocheck harness** — proves CLI builds match a captured baseline before Swift 6 strict concurrency lands (#64)
+- [x] **Reprocheck harness** — pins four synthetic `--session-diff` outputs against a baseline build so the Swift 6 cutover can't silently drift them (#64); does not cover stateful verbs or concurrency (see `scripts/equivalence/run_cli.py` `limits`)
 - [x] AI clients refactored onto `Codable` wire types (#62); `AppViewModel` isolated to `@MainActor` (#63); ISO-8601 timestamps centralized (#65)
 - [x] Landing site at `contextsynapse.mazzeleczzare.com` (#45)
 - [x] User-state preservation + identifier validation without lossy aliases (#40)
@@ -67,7 +67,7 @@ Architecture decisions live in [`docs/adr/`](docs/adr/) — start with the
 
 ### Deferred into v0.5.0
 - [ ] `SynapseManager` integration: detect `requiresCauterization`, apply cauterized decay constant
-- [ ] Lighthouse promotion workflow: explicit user choice to make side-quest the new primary
+- [ ] **SwiftUI** lighthouse promotion flow — the CLI already supports promoting a shadow via `--promote-shadow` (shipped in #53); the deferred work is the app-side surface
 
 ---
 
@@ -82,7 +82,7 @@ to warrant its own minor version rather than being folded into v0.4.
 
 ### Still ahead
 - [ ] `SynapseManager` integration: detect `requiresCauterization`, apply cauterized decay constant (deferred from v0.4)
-- [ ] Lighthouse promotion workflow: explicit user choice to make side-quest the new primary (deferred from v0.4)
+- [ ] **SwiftUI** lighthouse promotion flow (deferred from v0.4; the CLI already ships `--promote-shadow` via #53)
 - [ ] Friction slider in SwiftUI app (`referee.mode` toggle: functional ↔ abrasive)
 - [ ] Context Intervention UI: surface `ContextIntervention.formattedMessage` with action buttons
 - [ ] AbrasiveReferee cooldown persistence across sessions

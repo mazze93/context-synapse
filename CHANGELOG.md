@@ -17,9 +17,12 @@ whose still-accurate content has been folded in below.
   trajectory.
 - **Codegraph tools**: deterministic code-graph generation, git-history fold,
   and Obsidian vault review (#59).
-- **Reprocheck harness** proving CLI builds match a captured reference
-  baseline (#64), locking the CLI reproducibility floor before Swift 6
-  concurrency changes land.
+- **Reprocheck harness** pinning the output of four synthetic
+  `--session-diff` cases against a baseline build (#64), so the Swift 6
+  cutover in v0.5.0 can't silently drift that command's output. It does
+  not cover stateful verbs or concurrency behaviour — see
+  `scripts/equivalence/run_cli.py`'s `limits` block for the exact
+  perimeter.
 - **Landing site** served from `contextsynapse.mazzeleczzare.com` via
   Cloudflare Workers static assets (#45).
 - Claude Code GitHub Action workflow for PR automation (#41).
