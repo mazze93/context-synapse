@@ -17,7 +17,10 @@ struct ContextSynapseAppMain: App {
     }
 }
 
-// Simple app view model bridging core to UI
+// Simple app view model bridging core to UI. Main-actor isolated: every
+// @Published mutation happens on the main thread by construction, so no
+// manual DispatchQueue.main hop is needed.
+@MainActor
 final class AppViewModel: ObservableObject {
     private let core = SynapseCore()
     private let defaultFaultProbability = 0.15
@@ -49,10 +52,8 @@ final class AppViewModel: ObservableObject {
 
     func recomputeSimilarities() {
         let (matrix, nearest) = core.computeRegionSimilarities(regionsIn: regions)
-        DispatchQueue.main.async {
-            self.similarityMatrix = matrix
-            self.nearestMap = nearest
-        }
+        similarityMatrix = matrix
+        nearestMap = nearest
     }
 
     func assemblePrompt() {
