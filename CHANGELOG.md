@@ -9,6 +9,11 @@ whose still-accurate content has been folded in below.
 
 ## [v0.4.0] — 2026-12-21
 
+### Breaking
+- `SynapseCore.init(folderName:user:baseOverride:)` and
+  `SynapseCore.switchUser(to:folderName:)` now throw. Callers that pass an
+  explicit user must add `try`; `SynapseCore()` is unchanged (#40).
+
 ### Added
 - Explicit **Shadow Context forks, return and promotion** with anchor-specific
   histories (#53).

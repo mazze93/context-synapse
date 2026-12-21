@@ -76,7 +76,7 @@ awk -v target="${version}" '
     in_section { print }
 ' "${changelog}" > /tmp/__changelog_section.$$ || true
 
-if [[ ! -s /tmp/__changelog_section.$$ ]]; then
+if ! grep -q '[^[:space:]]' /tmp/__changelog_section.$$; then
     rm -f /tmp/__changelog_section.$$
     echo "no CHANGELOG section matches tag ${tag}" >&2
     exit 1
