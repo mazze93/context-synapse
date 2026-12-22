@@ -10,13 +10,14 @@ let package = Package(
         .library(name: "SynapseCore", targets: ["SynapseCore"])
     ],
     targets: [
-        // SynapseCore is the only target in Swift 6 language mode (data-race
-        // safety enforced as errors). The CLI, app and tests stay on Swift 5
+        // SynapseCore and the contextsynapse CLI are in Swift 6 language mode
+        // (data-race safety enforced as errors). The app and tests stay on Swift 5
         // until they are migrated deliberately; tools-version 6.0 would otherwise
         // default every target to Swift 6.
         .target(name: "SynapseCore", path: "Sources/SynapseCore",
                 swiftSettings: [.swiftLanguageMode(.v6)]),
-        .executableTarget(name: "contextsynapse", dependencies: ["SynapseCore"], path: "Sources/contextsynapse"),
+        .executableTarget(name: "contextsynapse", dependencies: ["SynapseCore"], path: "Sources/contextsynapse",
+                          swiftSettings: [.swiftLanguageMode(.v6)]),
         .executableTarget(name: "ContextSynapseApp", dependencies: ["SynapseCore"], path: "Sources/ContextSynapseApp"),
         .testTarget(name: "BayesianConvergenceTests", dependencies: ["SynapseCore"], path: "Tests")
     ],
