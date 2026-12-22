@@ -1,4 +1,4 @@
-// swift-tools-version:5.8
+// swift-tools-version:6.0
 import PackageDescription
 
 let package = Package(
@@ -10,12 +10,15 @@ let package = Package(
         .library(name: "SynapseCore", targets: ["SynapseCore"])
     ],
     targets: [
-        // StrictConcurrency surfaces latent actor-isolation issues ahead of the
-        // v0.4 SynapticCircuit wiring without bumping swift-tools-version.
+        // SynapseCore is the only target in Swift 6 language mode (data-race
+        // safety enforced as errors). The CLI, app and tests stay on Swift 5
+        // until they are migrated deliberately; tools-version 6.0 would otherwise
+        // default every target to Swift 6.
         .target(name: "SynapseCore", path: "Sources/SynapseCore",
-                swiftSettings: [.enableExperimentalFeature("StrictConcurrency")]),
+                swiftSettings: [.swiftLanguageMode(.v6)]),
         .executableTarget(name: "contextsynapse", dependencies: ["SynapseCore"], path: "Sources/contextsynapse"),
         .executableTarget(name: "ContextSynapseApp", dependencies: ["SynapseCore"], path: "Sources/ContextSynapseApp"),
         .testTarget(name: "BayesianConvergenceTests", dependencies: ["SynapseCore"], path: "Tests")
-    ]
+    ],
+    swiftLanguageModes: [.v5]
 )
