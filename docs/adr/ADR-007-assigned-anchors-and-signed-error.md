@@ -47,6 +47,12 @@ it lowers the variance too. The 2026-11-27 codegraph review found this first.
 
 ## What this does not fix
 
+- **The new decay rule has nothing to act on yet.** Both collectors record only
+  `git.commit`, which always scores 1.0, and predictions are capped at 1.0. So
+  nothing is ever overpredicted and the multiplier stays at 1.0. The same fact
+  means that, on commit-only data, all of the old rule's extra decay was a charge
+  for *under*prediction. The rule needs a collector that also records outcomes
+  below 1.0. Found by the automated review of this pull request.
 - **Calibrated context is still penalised.** A synapse that promises 0.8 and
   delivers fully 80% of the time is right about itself, yet each miss counts as
   overprediction. Its average multiplier is 1.19 (it was 1.38). Per event the

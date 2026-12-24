@@ -86,6 +86,21 @@ final class AnchorAndErrorSignTests: XCTestCase {
         XCTAssertEqual(average, 1.192, accuracy: 1e-9)
     }
 
+    /// Known limit, pinned on purpose: the collectors record only commits, which
+    /// score 1.0, so on that data the overprediction rule never fires.
+    func testCommitOnlyDataNeverTriggersOverprediction() async {
+        let commit = InteractionEventType.gitCommit.successWeight
+        XCTAssertEqual(commit, 1.0)
+        let circuit = SynapticCircuit()
+        await circuit.register(SynapticNode(synapseID: "a", prior: .lighthouse()))
+        for _ in 0..<50 {
+            _ = await circuit.forwardPass()
+            _ = await circuit.backwardPass(observations: ["a": commit])
+            let multiplier = await circuit.overconfidenceDecayMultiplier(for: "a")
+            XCTAssertEqual(multiplier, 1.0)
+        }
+    }
+
     func testDecayMultiplierIsNeutralBeforeAnyObservation() async {
         let circuit = SynapticCircuit(driftSink: { _ in })
         await circuit.register(SynapticNode(synapseID: "new"))

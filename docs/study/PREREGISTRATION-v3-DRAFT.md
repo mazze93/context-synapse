@@ -20,6 +20,13 @@ reporting rule, P2 and P4.
 
 ## P1, revised: overprediction specificity
 
+**Blocked: not testable with today's collectors.** They record only `git.commit`,
+which scores 1.0, and predictions cannot exceed 1.0. Overprediction is therefore
+always zero, rho is undefined, and neither falsification condition can be
+evaluated. P1b's new-rule arm is constant for the same reason. Do not register
+this draft until a collector records outcomes below 1.0 automatically.
+`build.failure` (0.2) already exists as an event type and is not collected.
+
 Among synapses with at least 20 observations, early **overprediction**,
 `max(0, mean(predicted − observed))` over the first 10 observations, correlates
 positively with the amplifier's weight suppression (gamma 1.2 minus gamma 0,
@@ -52,5 +59,6 @@ for 14 days or more beforehand.
 
 - [ ] Accept, change or reject ADR-007, including per-event or windowed error
 - [ ] Confirm the precondition
+- [ ] Choose an automatically observed outcome below 1.0, or drop P1 and P1b
 - [ ] Set or drop the P1b and P3b thresholds. They are proposals with no data behind them.
 - [ ] Fix the analysis script before the first observation
