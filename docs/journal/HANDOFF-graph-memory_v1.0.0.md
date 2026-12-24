@@ -118,7 +118,8 @@ Start only after PR A is reviewed and the open questions are answered.
   set a new one. The person confirms (Track A ADR-001).
 - **The fixed 0.4 is read in four places:** `finalWeight`, `lighthouseNeedsResync` and
   both Referees. Changing only the first breaks the re-sync check: it needs a weight
-  of at least 0.4, and a new earned floor is 0.32.
+  of at least 0.4, and a new earned floor is 0.32. Nothing calls that check
+  yet, so no test will catch it.
 - **Tests in `Tests/DecayWeightTests.swift` pin the fixed floor.** Update them on
   purpose and say so.
 - **Known bias.** Edgar asks only when rot is high, so a lighthouse that works quietly
