@@ -44,6 +44,14 @@ it lowers the variance too. The 2026-11-27 codegraph review found this first.
 
 ## What this does not fix
 
+- **Calibrated context is still penalised.** A synapse that promises 0.8 and
+  delivers fully 80% of the time is right about itself, yet each miss counts as
+  overprediction. Its average multiplier is 1.19 (it was 1.38). Per event the
+  expected cost is `p(1 − p) · 1.2`, so this rule halves the old penalty and does
+  not remove it. The better quantity is the *mean* signed error over a window,
+  `max(0, mean(predicted − observed))`, which is zero for calibrated context. That
+  needs stored history the node does not have, so it is left as a decision.
+  Found by scoring the reviewer's own forecasts with this rule.
 - **The floor does not rank the anchor first.** A fully rotted thread that was
   just committed scores 0.4, a tie with an idle anchor. A partly rotted one
   scores higher. The floor keeps the anchor findable. Catching drift is the job
@@ -67,6 +75,7 @@ it lowers the variance too. The 2026-11-27 codegraph review found this first.
 
 - `Tests/AnchorAndErrorSignTests.swift`: the tie at the floor, the anchor that
   cannot rise, the sign of the error, and an anchor's mean under errors elsewhere.
+- The same file pins the calibration limit above, so removing it is a visible change.
 - `Tests/SynapticCircuitTests.swift`: widening keeps the mean and raises variance.
 - Before this change, making `predictionError` one-sided broke no test in the
   circuit and manager suites. The direction of the error was untested.

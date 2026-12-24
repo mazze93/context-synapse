@@ -72,6 +72,20 @@ final class AnchorAndErrorSignTests: XCTestCase {
         XCTAssertEqual(modest.overconfidenceDecayMultiplier, 1.0, accuracy: 1e-12)
     }
 
+    /// Known limit, pinned on purpose: per-event scoring still charges context that
+    /// is right about itself. A windowed mean error would make this 1.0.
+    func testCalibratedContextStillPaysPerEvent() {
+        let outcomes = Array(repeating: 1.0, count: 8) + Array(repeating: 0.0, count: 2)
+        let multipliers = outcomes.map { outcome -> Double in
+            var node = SynapticNode(synapseID: "calibrated")
+            node.lastPrediction = 0.8
+            node.lastObservation = outcome
+            return node.overconfidenceDecayMultiplier
+        }
+        let average = multipliers.reduce(0, +) / Double(multipliers.count)
+        XCTAssertEqual(average, 1.192, accuracy: 1e-9)
+    }
+
     func testDecayMultiplierIsNeutralBeforeAnyObservation() async {
         let circuit = SynapticCircuit(driftSink: { _ in })
         await circuit.register(SynapticNode(synapseID: "new"))

@@ -20,12 +20,15 @@ reporting rule, P2 and P4.
 
 ## P1, revised: overprediction specificity
 
-Among synapses with at least 20 observations, mean early **overprediction**,
-`max(0, predicted − observed)` over the first 10 observations, correlates
+Among synapses with at least 20 observations, early **overprediction**,
+`max(0, mean(predicted − observed))` over the first 10 observations, correlates
 positively with the amplifier's weight suppression (gamma 1.2 minus gamma 0,
 replayed offline). Spearman rho ≥ 0.4.
 
 **Falsified if** rho < 0.2, or its 95% bootstrap CI includes 0.
+
+The mean is taken before the floor at zero on purpose. Flooring each event first
+would score calibrated synapses as overconfident (ADR-007, limits).
 
 **P1b, comparison with the old rule.** Replay the same ledger with the unsigned
 term. If the two rules order synapses the same way (Kendall tau ≥ 0.95), the sign
@@ -47,7 +50,7 @@ for 14 days or more beforehand.
 
 ## Open items for the analyst
 
-- [ ] Accept, change or reject ADR-007
+- [ ] Accept, change or reject ADR-007, including per-event or windowed error
 - [ ] Confirm the precondition
 - [ ] Set or drop the P1b and P3b thresholds. They are proposals with no data behind them.
 - [ ] Fix the analysis script before the first observation
