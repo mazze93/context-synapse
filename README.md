@@ -78,9 +78,9 @@ The **SynapticCircuit** actor implements this:
   `connectivity_factor` from circuit edge topology, returns `ForwardPassResult`.
 - **Backward pass** — records observations, computes `|predicted − observed|` as
   prediction error, updates priors, propagates uncertainty through edges.
-- **Lighthouse floor** — per ADR-003, the minimum weight for a lighthouse synapse
-  is `prior.mean × 0.4`. The floor is earned from evidence, not granted at
-  initialization.
+- **Lighthouse floor** — a lighthouse you set holds a fixed 0.4 minimum weight until
+  you change it. ADR-003's evidence-derived floor (`prior.mean × 0.4`) exists in the
+  circuit but is not wired into the weights; ADR-007 (proposed) keeps it that way.
 - **Fault injection** — `FaultInjectionSuite` runs controlled adversity against
   nodes, measures propagation depth, and returns a `CalibrationReport` that can
   update `CircuitConstants.errorDecayAmplifier` empirically.
@@ -176,7 +176,7 @@ mechanism:
 |-----------|------------|
 | Affect is asynchronous — lighthouse anchors set on confirmed user choice only, never via inference | ADR-001; `SynapseWeightState.swift` |
 | Operational context is permanently out of scope — the Referee models distraction, not cognitive collapse | ADR-002; `SynapseReferee.swift` |
-| The lighthouse floor is earned, not granted — stability derives from prior evidence | ADR-003; `lighthouseFloor` = `prior.mean × 0.4` |
+| A goal you set keeps its floor until you change it; only inferred context has to earn its place | Shipped: fixed 0.4 in `SynapseWeightState`. ADR-007 (proposed) amends ADR-003 |
 | Prediction error drives decay rate — surprise is first-class; EMA smoothing was rejected | ADR-004; `λ` formula |
 | Local-first — AI provenance records persist to Application Support only, never stdout, CI, or repo | `AIProvenanceTests.testBenchmarkRecordsStayOnDeviceNotInRepo` |
 | stdout is machine-readable only — drift events route to stderr | `CircuitDriftSinkTests`; injectable sink |
@@ -204,7 +204,7 @@ Documented threats against the SynapticCircuit layer and their mitigations:
 |--------|-------------|------------|
 | T1 Prior poisoning | Adversarial observations inflate weak-synapse priors | Learning-rate decay; evidence-weight cap at 100 |
 | T2 Error flooding | High-frequency all-zero backward passes collapse priors | Minimum alpha floor (1.0); backward pass ordering guard |
-| T3 Lighthouse ossification | Lighthouse floors calcify, blocking revision | Earned-not-granted floor derivation (ADR-003) |
+| T3 Lighthouse ossification | Lighthouse floors calcify, blocking revision | Evidence cap on priors; assigned anchors change only when the person changes them (ADR-007, proposed) |
 | T4 Timing side-channel | Decay rates reveal interaction patterns | Documented; mitigation tracked for v1.0 |
 | T5 Schema drift | Prior values mis-calibrate after `canonicalVector()` regeneration | Schema version hash in `CircuitSnapshot` |
 

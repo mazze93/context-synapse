@@ -1,0 +1,99 @@
+import XCTest
+@testable import SynapseCore
+
+/// Probes behind ADR-007. The first group pins behaviour that ADR-007 relies on;
+/// the second covers what it changes.
+final class AnchorAndErrorSignTests: XCTestCase {
+
+    private func content(_ id: String, _ text: String) -> SynapseContent {
+        SynapseContent(id: id, text: text)
+    }
+
+    private struct FixedDistance: SemanticDistanceStrategy {
+        let value: Double
+        func distance(from: SynapseContent, to: SynapseContent) -> Double { value }
+    }
+
+    // MARK: - What the shipped weights do today
+
+    /// A fully rotted thread that was just committed scores 1.0 · (1 − 0.6) = 0.4,
+    /// exactly the idle anchor's floor. The floor keeps the anchor findable. It has
+    /// never promised that the anchor ranks first.
+    func testFullyRottedFreshCommitTiesTheIdleAnchorFloor() {
+        let start = Date(timeIntervalSince1970: 0)
+        let now = Date()
+        var drifting = SynapseWeightState(synapseId: "drift", sessionStart: start,
+                                          distanceStrategy: FixedDistance(value: 1.0))
+        drifting.recomputeRotScore(content: content("drift", "poem"),
+                                   lighthouse: content("goal", "optimise"),
+                                   driftReference: start, at: now)
+        drifting.record(.gitCommit)
+        XCTAssertEqual(drifting.rotScore, 1.0, accuracy: 1e-9)
+
+        let anchor = SynapseWeightState(synapseId: "goal", isLighthouse: true, sessionStart: start)
+        XCTAssertEqual(anchor.finalWeight(at: now), DecayConstants.lighthouseFloor, accuracy: 1e-9)
+        XCTAssertEqual(drifting.finalWeight(at: now), anchor.finalWeight(at: now), accuracy: 1e-3)
+    }
+
+    /// SynapseManager only ever observes the thread that was touched, so an anchor's
+    /// prior has no route upwards. A floor derived from it could be lost, never earned.
+    func testAnchorPriorNeverRisesWhenOnlyOtherThreadsAreObserved() async {
+        let circuit = SynapticCircuit(driftSink: { _ in })
+        let anchor = SynapticNode(synapseID: "goal", prior: .lighthouse())
+        let side = SynapticNode(synapseID: "side", prior: .uninformed)
+        await circuit.register(anchor)
+        await circuit.register(side)
+        await circuit.connect(CircuitEdge(source: anchor.id, target: side.id, weight: 1.0))
+        await circuit.connect(CircuitEdge(source: side.id, target: anchor.id, weight: 1.0))
+
+        let start = await circuit.priorMean(for: "goal") ?? 0
+        var highest = start
+        for pass in 0..<500 {
+            _ = await circuit.forwardPass()
+            _ = await circuit.backwardPass(observations: ["side": pass % 3 == 0 ? 0.2 : 1.0])
+            highest = max(highest, await circuit.priorMean(for: "goal") ?? 0)
+        }
+        XCTAssertLessThanOrEqual(highest, start + 1e-9)
+    }
+
+    // MARK: - What ADR-007 changes
+
+    /// |0.9 − 0.0| and |0.1 − 1.0| are both 0.9. Only the first overpromised.
+    func testOnlyOverpromisingSpeedsDecay() {
+        var overconfident = SynapticNode(synapseID: "grand")
+        overconfident.lastPrediction = 0.9
+        overconfident.lastObservation = 0.0
+        var modest = SynapticNode(synapseID: "modest")
+        modest.lastPrediction = 0.1
+        modest.lastObservation = 1.0
+
+        XCTAssertEqual(overconfident.predictionError, modest.predictionError, accuracy: 1e-12)
+        XCTAssertEqual(overconfident.overconfidenceDecayMultiplier, 2.08, accuracy: 1e-9)
+        XCTAssertEqual(modest.overconfidenceDecayMultiplier, 1.0, accuracy: 1e-12)
+    }
+
+    func testDecayMultiplierIsNeutralBeforeAnyObservation() async {
+        let circuit = SynapticCircuit(driftSink: { _ in })
+        await circuit.register(SynapticNode(synapseID: "new"))
+        let unobserved = await circuit.overconfidenceDecayMultiplier(for: "new")
+        let unknown = await circuit.overconfidenceDecayMultiplier(for: "ghost")
+        XCTAssertEqual(unobserved, 1.0)
+        XCTAssertEqual(unknown, 1.0)
+    }
+
+    /// Errors elsewhere may make an anchor less certain. They may not lower it.
+    func testErrorsElsewhereDoNotLowerAnAnchor() async {
+        let circuit = SynapticCircuit(driftSink: { _ in })
+        let anchor = SynapticNode(synapseID: "goal", prior: .lighthouse())
+        let side = SynapticNode(synapseID: "side", prior: .uninformed)
+        await circuit.register(anchor)
+        await circuit.register(side)
+        await circuit.connect(CircuitEdge(source: side.id, target: anchor.id, weight: 1.0))
+        for _ in 0..<500 {
+            _ = await circuit.forwardPass()
+            _ = await circuit.backwardPass(observations: ["side": 0.0])
+        }
+        let mean = await circuit.priorMean(for: "goal") ?? 0
+        XCTAssertEqual(mean, 0.8, accuracy: 1e-9)
+    }
+}

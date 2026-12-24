@@ -219,11 +219,11 @@ public actor SynapticCircuit {
     // MARK: - Lighthouse Floor (ADR-003)
     // floor(s) = prior.mean(s) · LIGHTHOUSE_FLOOR_CEILING
     //
-    // The floor is earned, not granted. A lighthouse synapse with an eroding
-    // prior loses its floor. Lighthouse misdesignation is self-correcting.
+    // A floor derived from evidence, for context whose claim to a place is that
+    // it is useful. Do not use it for an anchor a person assigned (ADR-007).
     //
-    // Used by SynapseWeightState.W_final:
-    //   W_final(s,t) = max(lighthouseFloor(s,isLighthouse), W_decay · (1 − α · rot))
+    // Not consumed by SynapseWeightState, which holds assigned anchors at the
+    // fixed DecayConstants.lighthouseFloor.
     // ─────────────────────────────────────────────────────────────────────────
 
     public func lighthouseFloor(for synapseID: String, isLighthouse: Bool) -> Double {
@@ -309,6 +309,11 @@ public actor SynapticCircuit {
         return connectivityCache[id] ?? 0.0
     }
 
+    /// Decay multiplier for λ(s,t). 1.0 for an unknown or unobserved synapse. (ADR-007)
+    public func overconfidenceDecayMultiplier(for synapseID: String) -> Double {
+        nodes.values.first { $0.synapseID == synapseID }?.overconfidenceDecayMultiplier ?? 1.0
+    }
+
     public func predictionError(for synapseID: String) -> Double {
         nodes.values.first { $0.synapseID == synapseID }?.predictionError ?? 0.0
     }
@@ -318,7 +323,7 @@ public actor SynapticCircuit {
     // ─────────────────────────────────────────────────────────────────────────
 
     /// Bleed prediction error from source nodes to target nodes via edges.
-    /// Only widens target uncertainty (beta), never shifts target mean.
+    /// Only widens target uncertainty, never shifts target mean.
     /// This preserves the principle: adjacent nodes become less confident,
     /// not less useful. They are invited to collect more evidence.
     private func propagateUncertainty(eta: Double) {

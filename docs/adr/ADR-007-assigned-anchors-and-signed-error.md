@@ -1,0 +1,76 @@
+# ADR-007: Assigned Anchors and Signed Error
+
+**Status:** Proposed, 2026-12-24
+**Drafted by:** Claude, for Mazze's decision
+**Amends:** Track B ADR-003 (lighthouse floor), Track B ADR-004 (decay amplifier)
+**Relies on:** Track A ADR-001 (anchors are set only by confirmed user choice)
+
+## Context
+
+**1. The earned floor applies the wrong test to a goal.** ADR-003 derives the
+lighthouse floor from the anchor's prior, so an anchor that stops delivering loses
+protection. That is right for context whose claim to a place is that it is
+useful. A lighthouse is different: under ADR-001 it exists only because a person
+chose it. Neglect is not evidence that the person changed their mind. It is the
+condition the anchor is there to survive.
+
+`SynapseManager` also observes only the thread that was touched, so an anchor's
+prior has no route upwards. A floor derived from it could be lost and never earned.
+
+The shipped `SynapseWeightState` already uses the fixed 0.4 floor. ADR-003 was
+never wired in. This ADR makes the shipped behaviour the decision.
+
+**2. The error term punishes modesty.** ADR-004 multiplies decay by
+`1 + |predicted − observed| · 1.2`. Predicting 0.9 and delivering 0.0 costs 2.08×.
+Predicting 0.1 and delivering 1.0 also costs 2.08×. The stated target is
+overconfident context, and the second case is its opposite.
+
+**3. Widening lowered the mean.** `widenUncertainty` added to beta alone. That
+moves the mean, contrary to its own documentation, and for an uninformed prior
+it lowers the variance too. The 2026-11-27 codegraph review found this first.
+
+## Decision
+
+1. An anchor a person assigned keeps `DecayConstants.lighthouseFloor` until that
+   person changes or revokes it. `lighthouseFloor(for:isLighthouse:)` stays
+   available for floors derived from evidence. It is not to be wired to an
+   assigned anchor.
+2. Decay is amplified by overprediction only:
+   `λ *= 1 + max(0, predicted − observed) · errorDecayAmplifier`.
+   `predictionError` stays unsigned, because the instability flag and the
+   propagation step care about surprise in either direction.
+3. `widenUncertainty` scales both counts by one factor. The mean holds and the
+   variance rises. A prior at `minimumAlpha` cannot widen and is left alone.
+
+## What this does not fix
+
+- **The floor does not rank the anchor first.** A fully rotted thread that was
+  just committed scores 0.4, a tie with an idle anchor. A partly rotted one
+  scores higher. The floor keeps the anchor findable. Catching drift is the job
+  of the rot score and the Referee.
+- **A commit scores 1.0 whatever it contains.** Utility here measures activity.
+- **The circuit is still not wired into the weights.** Nothing here changes a
+  weight that users see today.
+
+## Consequences
+
+- An anchor set in error no longer corrects itself. The person has to change it.
+  ADR-003 rejected that as "a consent wall, not a safety net". For a goal, consent
+  is the point. Surfacing a stale anchor and asking is the better remedy.
+- Repeated errors nearby use up an anchor's evidence weight, so its prior gets
+  easier to revise while its mean holds. If that proves too loose, cap the loss.
+- **P1 and P3 describe the formulas this ADR changes.** Run 2 is pre-registered on
+  the old ones and says any change needs a new pre-registration. See
+  `docs/study/PREREGISTRATION-v3-DRAFT.md`.
+
+## Checks
+
+- `Tests/AnchorAndErrorSignTests.swift`: the tie at the floor, the anchor that
+  cannot rise, the sign of the error, and an anchor's mean under errors elsewhere.
+- `Tests/SynapticCircuitTests.swift`: widening keeps the mean and raises variance.
+- Before this change, making `predictionError` one-sided broke no test in the
+  circuit and manager suites. The direction of the error was untested.
+
+## How to reverse
+
+Revert the commit. No persisted schema changes.

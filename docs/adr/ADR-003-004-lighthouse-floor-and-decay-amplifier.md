@@ -175,3 +175,11 @@ Rot scoring measures semantic distance from the lighthouse — a spatial/topolog
 concept. Prediction error measures calibration quality — a temporal/statistical concept.
 These are orthogonal signals. Folding one into the other would produce a combined
 score that cannot be individually audited or independently calibrated.
+
+---
+
+## Amendment pointer (2026-12-24)
+
+[ADR-007](ADR-007-assigned-anchors-and-signed-error.md) (proposed) narrows ADR-003
+to context that was not assigned by a person, and changes ADR-004's error term
+from unsigned to overprediction only. The text above is unchanged.
