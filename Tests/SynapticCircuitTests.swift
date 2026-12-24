@@ -220,22 +220,27 @@ final class SynapticPriorTests: XCTestCase {
 
     // MARK: widenUncertainty
 
-    func testWidenUncertaintyIncreasesBeta() {
-        var p = SynapticPrior.uninformed
-        let betaBefore = p.beta
+    func testWidenUncertaintyRaisesVarianceAndLowersEvidence() {
+        var p = SynapticPrior.lighthouse()
+        let before = p
         p.widenUncertainty(by: 0.5)
-        XCTAssertGreaterThan(p.beta, betaBefore)
+        XCTAssertGreaterThan(p.uncertainty, before.uncertainty)
+        XCTAssertLessThan(p.evidenceWeight, before.evidenceWeight)
     }
 
     func testWidenUncertaintyDoesNotChangeMean() {
-        // mean = alpha/(alpha+beta); adding to beta shifts mean downward
-        // The implementation widens uncertainty which does change mean, but
-        // the intent is to decrease mean as beta increases.
-        // Test that alpha does NOT change.
+        for (a, b) in [(8.0, 2.0), (2.0, 2.0), (1.5, 6.0), (40.0, 5.0)] {
+            var p = SynapticPrior(alpha: a, beta: b)
+            let meanBefore = p.mean
+            p.widenUncertainty(by: 1.0)
+            XCTAssertEqual(p.mean, meanBefore, accuracy: 1e-12, "Beta(\(a), \(b))")
+        }
+    }
+
+    func testWidenUncertaintyLeavesAPriorAtMinimumAlphaUnchanged() {
         var p = SynapticPrior.uninformed
-        let alphaBefore = p.alpha
         p.widenUncertainty(by: 1.0)
-        XCTAssertEqual(p.alpha, alphaBefore, accuracy: 1e-9)
+        XCTAssertEqual(p, SynapticPrior.uninformed)
     }
 
     func testWidenUncertaintyIsBlockedWhenOssified() {
@@ -1030,7 +1035,7 @@ final class SynapticCircuitTests: XCTestCase {
     func testBackwardPassPropagatesUncertaintyToAdjacentNode() async {
         let circuit = SynapticCircuit()
         let source = SynapticNode(synapseID: "source")
-        let target = SynapticNode(synapseID: "target")
+        let target = SynapticNode(synapseID: "target", prior: .lighthouse())
         await circuit.register(source)
         await circuit.register(target)
         let edge = CircuitEdge(source: source.id, target: target.id, weight: 1.0)
@@ -1040,11 +1045,32 @@ final class SynapticCircuitTests: XCTestCase {
         // Give source a large error: observation=0.0, prediction≈0.5 → error≈0.5 > minimumMeaningfulBleed
         _ = await circuit.backwardPass(observations: ["source": 0.0])
 
-        // Target's prior beta should have increased (uncertainty widened)
+        // The neighbour becomes less certain, not less useful (ADR-007)
         let snap = await circuit.snapshot()
         let targetNode = snap.nodes.first { $0.synapseID == "target" }!
-        // Beta should be > 1.0 (original uninformed beta) due to uncertainty propagation
-        XCTAssertGreaterThan(targetNode.prior.beta, 1.0)
+        XCTAssertGreaterThan(targetNode.prior.uncertainty, target.prior.uncertainty)
+        XCTAssertEqual(targetNode.prior.mean, target.prior.mean, accuracy: 1e-12)
+    }
+
+    /// An error already propagated is not new evidence on a later, unrelated pass.
+    func testOldErrorDoesNotKeepWideningNeighbor() async {
+        let circuit = SynapticCircuit()
+        let source = SynapticNode(synapseID: "source")
+        let target = SynapticNode(synapseID: "target", prior: .lighthouse())
+        await circuit.register(source)
+        await circuit.register(target)
+        await circuit.register(SynapticNode(synapseID: "unrelated"))
+        await circuit.connect(CircuitEdge(source: source.id, target: target.id, weight: 1.0))
+
+        _ = await circuit.forwardPass()
+        _ = await circuit.backwardPass(observations: ["source": 0.0])
+        let once = await circuit.snapshot().nodes.first { $0.synapseID == "target" }!.prior
+        XCTAssertLessThan(once.alpha, target.prior.alpha)
+
+        _ = await circuit.backwardPass(observations: [:])
+        _ = await circuit.backwardPass(observations: ["unrelated": 1.0])
+        let later = await circuit.snapshot().nodes.first { $0.synapseID == "target" }!.prior
+        XCTAssertEqual(later, once)
     }
 
     // MARK: Prediction Error Accessor

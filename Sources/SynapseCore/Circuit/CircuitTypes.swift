@@ -66,7 +66,7 @@ public enum CircuitConstants {
 
     // ── Decay formula ─────────────────────────────────────────────────────────
     /// Coefficient applied to prediction error in the decay amplifier.
-    /// λ(s,t) += predictionError(s) · errorDecayAmplifier
+    /// λ(s,t) *= 1 + max(0, predicted − observed) · errorDecayAmplifier (ADR-007)
     /// Replaces static ROT_LAMBDA_AMPLIFIER with a dynamic signal.
     /// Calibration target: run FaultInjectionSuite and use
     /// CalibrationReport.recommendedRotLambdaAmplifier instead.
@@ -74,7 +74,8 @@ public enum CircuitConstants {
 
     /// Lighthouse floor ceiling. floor(s) = prior.mean(s) · this value.
     /// Result: lighthouse synapses earn their floor; it is not a grant.
-    /// ADR-003: replaces the static 0.4 constant.
+    /// ADR-003: replaces the static 0.4 constant. Not wired in yet: the weights still
+    /// read `DecayConstants.lighthouseFloor` (ADR-007, open gap).
     public static let lighthouseFloorCeiling: Double = 0.4
 
     // ── Prior integrity ───────────────────────────────────────────────────────
@@ -150,9 +151,16 @@ public struct SynapticPrior: Sendable, Codable, Equatable {
 
     /// Increase uncertainty only (no mean shift). Used during error propagation:
     /// adjacent nodes become less confident without being penalized for other nodes' errors.
+    ///
+    /// Both counts shrink by the same factor, so the mean holds, evidence falls and
+    /// variance rises (ADR-007). A prior already at `minimumAlpha` cannot give up
+    /// evidence and is left unchanged.
     public mutating func widenUncertainty(by amount: Double) {
-        guard !isOssified else { return }
-        beta += amount
+        guard !isOssified, amount > 0 else { return }
+        let scale = max(1.0 / (1.0 + amount), CircuitConstants.minimumAlpha / alpha)
+        guard scale < 1.0 else { return }
+        alpha *= scale
+        beta *= scale
     }
 
     // ── Factories ─────────────────────────────────────────────────────────────
@@ -210,6 +218,14 @@ public struct SynapticNode: Identifiable, Sendable, Codable, Equatable {
     public var predictionErrorSigned: Double {
         guard let obs = lastObservation else { return 0.0 }
         return lastPrediction - obs
+    }
+
+    /// How much faster this node should decay because it promised more than it
+    /// delivered: 1 + max(0, predicted − observed) · errorDecayAmplifier.
+    /// Delivering more than predicted never costs decay (ADR-007). `predictionError`
+    /// stays unsigned because surprise in either direction is still instability.
+    public var overconfidenceDecayMultiplier: Double {
+        1.0 + max(0.0, predictionErrorSigned) * CircuitConstants.errorDecayAmplifier
     }
 
     /// True when this node warrants Referee attention.

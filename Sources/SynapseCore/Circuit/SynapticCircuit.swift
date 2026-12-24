@@ -206,7 +206,7 @@ public actor SynapticCircuit {
         }
 
         // ── Step 2: Propagate uncertainty through edges ───────────────────────
-        propagateUncertainty(eta: eta)
+        propagateUncertainty(from: Set(errors.keys), eta: eta)
 
         return BackwardPassResult(
             predictionErrors:             errors,
@@ -222,8 +222,10 @@ public actor SynapticCircuit {
     // The floor is earned, not granted. A lighthouse synapse with an eroding
     // prior loses its floor. Lighthouse misdesignation is self-correcting.
     //
-    // Used by SynapseWeightState.W_final:
+    // Intended for SynapseWeightState.W_final:
     //   W_final(s,t) = max(lighthouseFloor(s,isLighthouse), W_decay · (1 − α · rot))
+    // Not wired in yet. The weights still use DecayConstants.lighthouseFloor
+    // (ADR-007, open gap).
     // ─────────────────────────────────────────────────────────────────────────
 
     public func lighthouseFloor(for synapseID: String, isLighthouse: Bool) -> Double {
@@ -309,6 +311,11 @@ public actor SynapticCircuit {
         return connectivityCache[id] ?? 0.0
     }
 
+    /// Decay multiplier for λ(s,t). 1.0 for an unknown or unobserved synapse. (ADR-007)
+    public func overconfidenceDecayMultiplier(for synapseID: String) -> Double {
+        nodes.values.first { $0.synapseID == synapseID }?.overconfidenceDecayMultiplier ?? 1.0
+    }
+
     public func predictionError(for synapseID: String) -> Double {
         nodes.values.first { $0.synapseID == synapseID }?.predictionError ?? 0.0
     }
@@ -318,13 +325,16 @@ public actor SynapticCircuit {
     // ─────────────────────────────────────────────────────────────────────────
 
     /// Bleed prediction error from source nodes to target nodes via edges.
-    /// Only widens target uncertainty (beta), never shifts target mean.
+    /// Only widens target uncertainty, never shifts target mean.
     /// This preserves the principle: adjacent nodes become less confident,
     /// not less useful. They are invited to collect more evidence.
-    private func propagateUncertainty(eta: Double) {
+    /// Only sources observed in this pass propagate. An old error is not new
+    /// evidence, and replaying it would wear a neighbor's prior away (ADR-007).
+    private func propagateUncertainty(from observed: Set<String>, eta: Double) {
         for edge in edges {
             guard
                 let source = nodes[edge.sourceID],
+                observed.contains(source.synapseID),
                 var target = nodes[edge.targetID],
                 source.predictionError > CircuitConstants.minimumMeaningfulBleed
             else { continue }

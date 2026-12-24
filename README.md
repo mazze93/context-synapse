@@ -80,7 +80,8 @@ The **SynapticCircuit** actor implements this:
   prediction error, updates priors, propagates uncertainty through edges.
 - **Lighthouse floor** — per ADR-003, the minimum weight for a lighthouse synapse
   is `prior.mean × 0.4`. The floor is earned from evidence, not granted at
-  initialization.
+  initialization. *Not wired in yet: the shipped weights use a fixed 0.4 (ADR-007,
+  open gap).*
 - **Fault injection** — `FaultInjectionSuite` runs controlled adversity against
   nodes, measures propagation depth, and returns a `CalibrationReport` that can
   update `CircuitConstants.errorDecayAmplifier` empirically.
@@ -176,7 +177,7 @@ mechanism:
 |-----------|------------|
 | Affect is asynchronous — lighthouse anchors set on confirmed user choice only, never via inference | ADR-001; `SynapseWeightState.swift` |
 | Operational context is permanently out of scope — the Referee models distraction, not cognitive collapse | ADR-002; `SynapseReferee.swift` |
-| The lighthouse floor is earned, not granted — stability derives from prior evidence | ADR-003; `lighthouseFloor` = `prior.mean × 0.4` |
+| The lighthouse floor is earned, not granted — stability derives from prior evidence | ADR-003; `lighthouseFloor` = `prior.mean × 0.4`. Not wired into the weights yet: they still use a fixed 0.4 (ADR-007, open gap) |
 | Prediction error drives decay rate — surprise is first-class; EMA smoothing was rejected | ADR-004; `λ` formula |
 | Local-first — AI provenance records persist to Application Support only, never stdout, CI, or repo | `AIProvenanceTests.testBenchmarkRecordsStayOnDeviceNotInRepo` |
 | stdout is machine-readable only — drift events route to stderr | `CircuitDriftSinkTests`; injectable sink |

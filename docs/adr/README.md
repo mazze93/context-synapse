@@ -43,6 +43,12 @@ Numbered continuing from 005 to avoid a third collision with Tracks A and B.
 | ADR-005 | GUI write-failure verification | [ADR-005-gui-write-failure-verification.md](ADR-005-gui-write-failure-verification.md) |
 | ADR-006 | Ledger separation — Stratum and Context Synapse share a discipline, not a store | [ADR-006-ledger-separation.md](ADR-006-ledger-separation.md) |
 
+## Amendments to Track B
+
+| ID | Decision | Record |
+|----|----------|--------|
+| ADR-007 | Only overprediction speeds decay; widening preserves the mean; records what the earned floor still needs (proposed) | [ADR-007-signed-error-and-mean-preserving-widening.md](ADR-007-signed-error-and-mean-preserving-widening.md) |
+
 See also [../INSTRUMENT.md](../INSTRUMENT.md) for the producer wiring,
 [../../FALSIFICATION.md](../../FALSIFICATION.md) for the pre-registered
 predictions, and [../DATA-CLASSIFICATION.md](../DATA-CLASSIFICATION.md) for the

@@ -46,14 +46,14 @@ let forwardResult = await circuit.forwardPass()
 
 let W_base        = forwardResult.predictions[synapse.id] ?? 0.5
 let connFactor    = forwardResult.connectivityFactors[synapse.id] ?? 0.0
-let predError     = await circuit.predictionError(for: synapse.id)
+let overpromise   = await circuit.overconfidenceDecayMultiplier(for: synapse.id)   // ADR-007
 let floor         = await circuit.lighthouseFloor(for: synapse.id, isLighthouse: synapse.isLighthouse)
 
 // Updated λ(s,t):
 let lambda = lambdaBase
     * (1.0 - connFactor)
     * rotMultiplier(synapse)
-    * (1.0 + predError * CircuitConstants.errorDecayAmplifier)
+    * overpromise
 
 let W_decay = W_base * exp(-lambda * deltaT) * utilityScore(synapse)
 let W_final = max(floor, W_decay * (1.0 - alpha * rotScore(synapse)))

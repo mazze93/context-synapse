@@ -196,7 +196,7 @@ Replaces the static `W_base(s)` constant with a mutable Beta-distributed prior a
 **`SynapticCircuit` (actor)** — Swift 6.0 actor model, all mutable state actor-isolated, all outputs `Sendable`:
 - `forwardPass()` → `ForwardPassResult { predictions[synapseID], connectivityFactors[synapseID] }` — replaces W_base(s) and connectivity_factor(s) in the decay formula
 - `backwardPass(observations: [String: Double])` → `BackwardPassResult { predictionErrors, epistemicallyUnstableNodes }` — feeds Referee/Edgar instability detection
-- `lighthouseFloor(for:isLighthouse:)` → `prior.mean × 0.4` — earned floor (ADR-003), not a hard constant
+- `lighthouseFloor(for:isLighthouse:)` → `prior.mean × 0.4` — earned floor (ADR-003), not a hard constant. Not wired in yet: `SynapseWeightState` still uses the fixed 0.4 (ADR-007, open gap)
 - `injectFault(intoSynapse:severity:liveMutation:)` → snapshot-first by default; `liveMutation: true` only for deliberate stress sessions
 
 **Updated λ(s,t)** (integration recipe in `docs/adr/INTEGRATION.md`):
@@ -204,7 +204,7 @@ Replaces the static `W_base(s)` constant with a mutable Beta-distributed prior a
 let lambda = lambdaBase
     * (1.0 - forwardResult.connectivityFactors[id] ?? 0.0)
     * rotMultiplier
-    * (1.0 + circuit.predictionError(for: id) * CircuitConstants.errorDecayAmplifier)
+    * circuit.overconfidenceDecayMultiplier(for: id)   // overprediction only (ADR-007)
 ```
 
 **`FaultInjectionSuite`**: `runFullSuite()` (all nodes, mild+severe), `runTargetedSuite(synapseIDs:)`, `auditLighthouses(lighthouseIDs:)`. All produce `CalibrationReport` with `formattedSummary` and empirical recommendations for `ROT_LAMBDA_AMPLIFIER` and `ROT_CAUTERIZE_THRESHOLD`.
