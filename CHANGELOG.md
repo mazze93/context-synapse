@@ -12,6 +12,8 @@ whose still-accurate content has been folded in below.
 ### Fixed
 - `SynapticPrior.widenUncertainty` keeps the mean and raises the variance. It
   used to add to beta alone, which lowered the mean (ADR-007).
+- `backwardPass`: only synapses observed in that pass widen their neighbors. An old
+  error is no longer replayed on later passes (ADR-007).
 
 ### Added
 - `overconfidenceDecayMultiplier`: only overprediction speeds decay (ADR-007,

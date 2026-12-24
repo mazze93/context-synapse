@@ -1052,6 +1052,27 @@ final class SynapticCircuitTests: XCTestCase {
         XCTAssertEqual(targetNode.prior.mean, target.prior.mean, accuracy: 1e-12)
     }
 
+    /// An error already propagated is not new evidence on a later, unrelated pass.
+    func testOldErrorDoesNotKeepWideningNeighbor() async {
+        let circuit = SynapticCircuit()
+        let source = SynapticNode(synapseID: "source")
+        let target = SynapticNode(synapseID: "target", prior: .lighthouse())
+        await circuit.register(source)
+        await circuit.register(target)
+        await circuit.register(SynapticNode(synapseID: "unrelated"))
+        await circuit.connect(CircuitEdge(source: source.id, target: target.id, weight: 1.0))
+
+        _ = await circuit.forwardPass()
+        _ = await circuit.backwardPass(observations: ["source": 0.0])
+        let once = await circuit.snapshot().nodes.first { $0.synapseID == "target" }!.prior
+        XCTAssertLessThan(once.alpha, target.prior.alpha)
+
+        _ = await circuit.backwardPass(observations: [:])
+        _ = await circuit.backwardPass(observations: ["unrelated": 1.0])
+        let later = await circuit.snapshot().nodes.first { $0.synapseID == "target" }!.prior
+        XCTAssertEqual(later, once)
+    }
+
     // MARK: Prediction Error Accessor
 
     func testPredictionErrorForUnknownSynapseIsZero() async {

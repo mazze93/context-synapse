@@ -206,7 +206,7 @@ public actor SynapticCircuit {
         }
 
         // ── Step 2: Propagate uncertainty through edges ───────────────────────
-        propagateUncertainty(eta: eta)
+        propagateUncertainty(from: Set(errors.keys), eta: eta)
 
         return BackwardPassResult(
             predictionErrors:             errors,
@@ -326,10 +326,13 @@ public actor SynapticCircuit {
     /// Only widens target uncertainty, never shifts target mean.
     /// This preserves the principle: adjacent nodes become less confident,
     /// not less useful. They are invited to collect more evidence.
-    private func propagateUncertainty(eta: Double) {
+    /// Only sources observed in this pass propagate. An old error is not new
+    /// evidence, and replaying it would wear a neighbor's prior away (ADR-007).
+    private func propagateUncertainty(from observed: Set<String>, eta: Double) {
         for edge in edges {
             guard
                 let source = nodes[edge.sourceID],
+                observed.contains(source.synapseID),
                 var target = nodes[edge.targetID],
                 source.predictionError > CircuitConstants.minimumMeaningfulBleed
             else { continue }

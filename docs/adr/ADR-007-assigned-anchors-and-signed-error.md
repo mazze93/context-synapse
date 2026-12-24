@@ -41,6 +41,9 @@ it lowers the variance too. The 2026-11-27 codegraph review found this first.
    propagation step care about surprise in either direction.
 3. `widenUncertainty` scales both counts by one factor. The mean holds and the
    variance rises. A prior at `minimumAlpha` cannot widen and is left alone.
+   Only synapses observed in the current pass widen their neighbors. Before, an
+   old error was replayed on every pass, which would have worn a neighbor's
+   evidence away. Found by the automated review of this pull request.
 
 ## What this does not fix
 
