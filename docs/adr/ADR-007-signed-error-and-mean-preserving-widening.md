@@ -94,12 +94,15 @@ offers four choices. The program prints them and exits. **Nothing reads the answ
 A commit shows that something happened. This answer is the person's own judgment of
 whether the lighthouse still holds, given at the moment it was called on.
 
-A starting point for the mapping, which is Claude's and not yet decided:
+Mazze agreed on 2026-12-24 to split "Continue" in two, with only "the goal has
+changed" lowering the floor. The other scores are Claude's suggestion and are not
+decided:
 
 | Answer | Reading | Score for the lighthouse |
 |---|---|---|
 | Return to lighthouse | It was asked and it held | High |
-| Continue | It was asked and it did not hold | Low |
+| Continue: the goal has changed | It was asked and it did not hold | Low |
+| Continue: this is part of the goal | False alarm. A verdict on Edgar, not on the goal | None (suggested) |
 | Promote current task | The person replaced it | None. The new anchor starts its own record |
 | Dismiss, or no answer | Says nothing about the goal | None |
 
@@ -108,8 +111,7 @@ Neglect never counts against the lighthouse. Only an answer does.
 **What could go wrong**
 - Edgar asks only when rot is high. A lighthouse that works quietly is never asked,
   so it earns nothing and its failures are over-sampled.
-- Rot is a heuristic. After a false alarm, "Continue" is a verdict on the alarm and
-  not on the goal.
+- Rot is a heuristic and will raise false alarms. That is why "Continue" is split.
 - The answers must be typed or clicked. Track A ADR-002 rules out inferring them
   from cursor, scroll, camera or mood, and this proposal does not reopen that.
 - A person who knows the answer moves the floor may answer differently. The prompt
