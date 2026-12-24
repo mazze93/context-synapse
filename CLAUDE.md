@@ -196,7 +196,7 @@ Replaces the static `W_base(s)` constant with a mutable Beta-distributed prior a
 **`SynapticCircuit` (actor)** — Swift 6.0 actor model, all mutable state actor-isolated, all outputs `Sendable`:
 - `forwardPass()` → `ForwardPassResult { predictions[synapseID], connectivityFactors[synapseID] }` — replaces W_base(s) and connectivity_factor(s) in the decay formula
 - `backwardPass(observations: [String: Double])` → `BackwardPassResult { predictionErrors, epistemicallyUnstableNodes }` — feeds Referee/Edgar instability detection
-- `lighthouseFloor(for:isLighthouse:)` → `prior.mean × 0.4` — for floors derived from evidence. Do not wire it to a lighthouse a person set; those keep the fixed 0.4 (ADR-007, proposed)
+- `lighthouseFloor(for:isLighthouse:)` → `prior.mean × 0.4` — earned floor (ADR-003), not a hard constant. Not wired in yet: `SynapseWeightState` still uses the fixed 0.4 (ADR-007, open gap)
 - `injectFault(intoSynapse:severity:liveMutation:)` → snapshot-first by default; `liveMutation: true` only for deliberate stress sessions
 
 **Updated λ(s,t)** (integration recipe in `docs/adr/INTEGRATION.md`):

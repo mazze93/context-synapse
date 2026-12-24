@@ -219,11 +219,13 @@ public actor SynapticCircuit {
     // MARK: - Lighthouse Floor (ADR-003)
     // floor(s) = prior.mean(s) · LIGHTHOUSE_FLOOR_CEILING
     //
-    // A floor derived from evidence, for context whose claim to a place is that
-    // it is useful. Do not use it for an anchor a person assigned (ADR-007).
+    // The floor is earned, not granted. A lighthouse synapse with an eroding
+    // prior loses its floor. Lighthouse misdesignation is self-correcting.
     //
-    // Not consumed by SynapseWeightState, which holds assigned anchors at the
-    // fixed DecayConstants.lighthouseFloor.
+    // Intended for SynapseWeightState.W_final:
+    //   W_final(s,t) = max(lighthouseFloor(s,isLighthouse), W_decay · (1 − α · rot))
+    // Not wired in yet. The weights still use DecayConstants.lighthouseFloor
+    // (ADR-007, open gap).
     // ─────────────────────────────────────────────────────────────────────────
 
     public func lighthouseFloor(for synapseID: String, isLighthouse: Bool) -> Double {

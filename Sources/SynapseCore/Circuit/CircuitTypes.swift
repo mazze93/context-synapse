@@ -72,9 +72,10 @@ public enum CircuitConstants {
     /// CalibrationReport.recommendedRotLambdaAmplifier instead.
     public static let errorDecayAmplifier: Double = 1.2
 
-    /// Ceiling for a floor derived from a prior: floor(s) = prior.mean(s) · this value.
-    /// Not for anchors a person assigned. Those keep `DecayConstants.lighthouseFloor`
-    /// until the person changes them (ADR-007, amending ADR-003).
+    /// Lighthouse floor ceiling. floor(s) = prior.mean(s) · this value.
+    /// Result: lighthouse synapses earn their floor; it is not a grant.
+    /// ADR-003: replaces the static 0.4 constant. Not wired in yet: the weights still
+    /// read `DecayConstants.lighthouseFloor` (ADR-007, open gap).
     public static let lighthouseFloorCeiling: Double = 0.4
 
     // ── Prior integrity ───────────────────────────────────────────────────────

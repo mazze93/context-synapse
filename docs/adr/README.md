@@ -47,7 +47,7 @@ Numbered continuing from 005 to avoid a third collision with Tracks A and B.
 
 | ID | Decision | Record |
 |----|----------|--------|
-| ADR-007 | Assigned anchors keep their floor; only overprediction speeds decay; widening preserves the mean (proposed) | [ADR-007-assigned-anchors-and-signed-error.md](ADR-007-assigned-anchors-and-signed-error.md) |
+| ADR-007 | Only overprediction speeds decay; widening preserves the mean; records what the earned floor still needs (proposed) | [ADR-007-signed-error-and-mean-preserving-widening.md](ADR-007-signed-error-and-mean-preserving-widening.md) |
 
 See also [../INSTRUMENT.md](../INSTRUMENT.md) for the producer wiring,
 [../../FALSIFICATION.md](../../FALSIFICATION.md) for the pre-registered

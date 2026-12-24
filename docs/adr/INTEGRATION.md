@@ -47,8 +47,7 @@ let forwardResult = await circuit.forwardPass()
 let W_base        = forwardResult.predictions[synapse.id] ?? 0.5
 let connFactor    = forwardResult.connectivityFactors[synapse.id] ?? 0.0
 let overpromise   = await circuit.overconfidenceDecayMultiplier(for: synapse.id)   // ADR-007
-// Assigned anchors keep the fixed floor. Evidence does not move them (ADR-007).
-let floor         = synapse.isLighthouse ? DecayConstants.lighthouseFloor : 0.0
+let floor         = await circuit.lighthouseFloor(for: synapse.id, isLighthouse: synapse.isLighthouse)
 
 // Updated λ(s,t):
 let lambda = lambdaBase

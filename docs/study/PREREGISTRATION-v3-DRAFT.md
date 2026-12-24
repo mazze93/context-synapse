@@ -4,8 +4,8 @@
 ADR-007, fills in the open items and commits it without the word DRAFT.
 **Drafted:** 2026-12-24, by Claude.
 **Why it exists:** run 2 carries P1 to P4 verbatim and requires a new
-pre-registration for any change to them. ADR-007 changes the formulas behind
-P1 and P3. Run 1 and run 2 files are not edited.
+pre-registration for any change to them. ADR-007 changes the formula behind
+P1. Run 1 and run 2 files are not edited.
 
 ## Precondition
 
@@ -16,7 +16,7 @@ run 2 finishes, or closes as a deviation, before run 3 is registered.
 ## Carried over from run 2 unchanged
 
 Construct and sign-off rule, synapse set, window, minimum data, bias controls,
-reporting rule, P2 and P4.
+reporting rule, P2, P3 and P4.
 
 ## P1, revised: overprediction specificity
 
@@ -41,24 +41,21 @@ would score calibrated synapses as overconfident (ADR-007, limits).
 term. If the two rules order synapses the same way (Kendall tau ≥ 0.95), the sign
 makes no practical difference on real traces. Report that as the finding.
 
-## P3, replaced: assigned anchors hold
+## P3, restored unchanged
 
-The old P3 predicted that an under-used lighthouse's floor would decline. ADR-007
-says it should not, so the old P3 cannot be carried over.
+P3 (prior stickiness) is carried over verbatim from `FALSIFICATION.md`. An earlier
+version of this draft replaced it, because ADR-007 then proposed a fixed floor. That
+proposal is withdrawn.
 
-**P3a, exploratory.** Report the largest share of tracked weight held by threads
-other than the anchor on days when the anchor goes untouched. No threshold is
-set, because there is no prior estimate to justify one.
-
-**P3b.** Count how often the person changes or revokes a lighthouse. ADR-007 is
-the wrong trade if lighthouses go stale and nobody changes them. **Falsified if**
-at least half of the lighthouses that are eventually changed had gone untouched
-for 14 days or more beforehand.
+**Blocked, and in run 2 as well.** P3 needs a lighthouse whose observed utility runs
+below 0.4. The collectors record only commits, which score 1.0, so no such case can
+occur. P3 needs a signal that scores the lighthouse itself. See ADR-007, open gap.
 
 ## Open items for the analyst
 
 - [ ] Accept, change or reject ADR-007, including per-event or windowed error
 - [ ] Confirm the precondition
 - [ ] Choose an automatically observed outcome below 1.0, or drop P1 and P1b
-- [ ] Set or drop the P1b and P3b thresholds. They are proposals with no data behind them.
+- [ ] Set or drop the P1b threshold. It is a proposal with no data behind it.
+- [ ] Choose the signal that scores the lighthouse, or report P3 as untestable
 - [ ] Fix the analysis script before the first observation

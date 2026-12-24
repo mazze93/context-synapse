@@ -178,8 +178,9 @@ score that cannot be individually audited or independently calibrated.
 
 ---
 
-## Amendment pointer (2026-12-24)
+## Pointer (2026-12-24)
 
-[ADR-007](ADR-007-assigned-anchors-and-signed-error.md) (proposed) narrows ADR-003
-to context that was not assigned by a person, and changes ADR-004's error term
-from unsigned to overprediction only. The text above is unchanged.
+[ADR-007](ADR-007-signed-error-and-mean-preserving-widening.md) (proposed) changes
+ADR-004's error term from unsigned to overprediction only. ADR-003 stands. ADR-007
+lists what is still missing before the earned floor reaches the weights. The text
+above is unchanged.
