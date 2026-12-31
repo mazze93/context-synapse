@@ -6,7 +6,6 @@ let package = Package(
     platforms: [.macOS(.v13)],
     products: [
         .executable(name: "contextsynapse", targets: ["contextsynapse"]),
-        .executable(name: "ContextSynapseApp", targets: ["ContextSynapseApp"]),
         .library(name: "SynapseCore", targets: ["SynapseCore"])
     ],
     targets: [
@@ -18,8 +17,14 @@ let package = Package(
                 swiftSettings: [.swiftLanguageMode(.v6)]),
         .executableTarget(name: "contextsynapse", dependencies: ["SynapseCore"], path: "Sources/contextsynapse",
                           swiftSettings: [.swiftLanguageMode(.v6)]),
-        .executableTarget(name: "ContextSynapseApp", dependencies: ["SynapseCore"], path: "Sources/ContextSynapseApp"),
         .testTarget(name: "BayesianConvergenceTests", dependencies: ["SynapseCore"], path: "Tests")
     ],
     swiftLanguageModes: [.v5]
 )
+
+// SwiftUI exists only on macOS. Everything else builds and tests on Linux.
+#if os(macOS)
+package.products.append(.executable(name: "ContextSynapseApp", targets: ["ContextSynapseApp"]))
+package.targets.append(
+    .executableTarget(name: "ContextSynapseApp", dependencies: ["SynapseCore"], path: "Sources/ContextSynapseApp"))
+#endif

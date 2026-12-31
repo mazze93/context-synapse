@@ -6,7 +6,7 @@ enum SessionDiffCommand {
     static func run(_ args: [String]) -> Int32 {
         guard args.count == 4, args[1] == "--session-diff",
               !args[2].hasPrefix("--"), !args[3].hasPrefix("--") else {
-            fputs("Usage: contextsynapse --session-diff <before-run.json> <after-run.json>\n", stderr)
+            writeError("Usage: contextsynapse --session-diff <before-run.json> <after-run.json>\n")
             return 2
         }
         do {
@@ -18,7 +18,7 @@ enum SessionDiffCommand {
             print(try SessionDiff(before: before, after: after).formatted)
             return 0
         } catch {
-            fputs("Cannot compare run logs: \(error.localizedDescription)\n", stderr)
+            writeError("Cannot compare run logs: \(error.localizedDescription)\n")
             return 1
         }
     }

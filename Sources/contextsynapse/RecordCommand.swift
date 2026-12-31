@@ -76,15 +76,13 @@ public enum RecordCommand {
         }
         guard let eventType = InteractionEventType(rawValue: eventRaw) else {
             let valid = InteractionEventType.allCases.map(\.rawValue).joined(separator: ", ")
-            FileHandle.standardError.write(
-                Data("Error: unknown event '\(eventRaw)'. Valid: \(valid)\n".utf8))
+            writeError("Error: unknown event '\(eventRaw)'. Valid: \(valid)\n")
             return .unknownEvent
         }
 
         let synapseRaw = value(for: "--synapse", in: args) ?? "default"
         guard let synapseId = sanitizeSynapseID(synapseRaw) else {
-            FileHandle.standardError.write(
-                Data("Error: --synapse must be 1-128 chars of [A-Za-z0-9-_.:]\n".utf8))
+            writeError("Error: --synapse must be 1-128 chars of [A-Za-z0-9-_.:]\n")
             return .usage
         }
 
@@ -95,8 +93,7 @@ public enum RecordCommand {
             let isHex = !token.isEmpty && token.count <= 64
                 && token.allSatisfy { $0.isHexDigit }
             if !isHex {
-                FileHandle.standardError.write(
-                    Data("Error: --repo-token must be hex (pre-hashed). Refusing raw identifier.\n".utf8))
+                writeError("Error: --repo-token must be hex (pre-hashed). Refusing raw identifier.\n")
                 return .usage
             }
             repoToken = token.lowercased()
@@ -108,7 +105,7 @@ public enum RecordCommand {
 
         let suppliedID = value(for: "--event-id", in: args)
         if let suppliedID, UUID(uuidString: suppliedID) == nil {
-            FileHandle.standardError.write(Data("Error: --event-id must be a UUID\n".utf8))
+            writeError("Error: --event-id must be a UUID\n")
             return .usage
         }
         let event = LedgerEvent(
@@ -132,7 +129,7 @@ public enum RecordCommand {
             }
             try ledger.append(event)
         } catch {
-            FileHandle.standardError.write(Data("Error: \(error)\n".utf8))
+            writeError("Error: \(error)\n")
             return .ledgerFailure
         }
 
@@ -147,15 +144,14 @@ public enum RecordCommand {
 
     public static func handleExportEvents(args: [String], ledgerDirectory: URL) -> ExitCode {
         guard let outPath = value(for: "--export-events", in: args) else {
-            FileHandle.standardError.write(
-                Data("Usage: contextsynapse --export-events <output.csv> [--user <id>]\n".utf8))
+            writeError("Usage: contextsynapse --export-events <output.csv> [--user <id>]\n")
             return .usage
         }
         do {
             let ledger = try EventLedger(directory: ledgerDirectory)
             let (events, skipped) = ledger.readAll()
             guard ledger.exportCSV(to: URL(fileURLWithPath: outPath)) else {
-                FileHandle.standardError.write(Data("Error: failed to write \(outPath)\n".utf8))
+                writeError("Error: failed to write \(outPath)\n")
                 return .ledgerFailure
             }
             print("Exported \(events.count) events to: \(outPath)")
@@ -163,7 +159,7 @@ public enum RecordCommand {
                 print("Warning: skipped \(skipped) malformed ledger line(s)")
             }
         } catch {
-            FileHandle.standardError.write(Data("Error: \(error)\n".utf8))
+            writeError("Error: \(error)\n")
             return .ledgerFailure
         }
         return .ok
@@ -198,7 +194,7 @@ public enum RecordCommand {
             print("Distinct synapses: \(distinct)")
             if skipped > 0 { print("Malformed lines skipped: \(skipped)") }
         } catch {
-            FileHandle.standardError.write(Data("Error: \(error)\n".utf8))
+            writeError("Error: \(error)\n")
             return .ledgerFailure
         }
         return .ok
@@ -208,7 +204,7 @@ public enum RecordCommand {
 
     public static func printRecordUsage() {
         let valid = InteractionEventType.allCases.map(\.rawValue).joined(separator: "\n    ")
-        FileHandle.standardError.write(Data("""
+        writeError("""
         Usage: contextsynapse --record <event-type> [options]
 
         Options:
@@ -223,6 +219,6 @@ public enum RecordCommand {
         Event types:
             \(valid)
 
-        """.utf8))
+        """)
     }
 }
