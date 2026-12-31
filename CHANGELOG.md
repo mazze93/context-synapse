@@ -7,6 +7,18 @@ and the API is not frozen — breaking changes are possible between minor versio
 This file supersedes the earlier `IMPROVEMENTS.md` and `REVIEW.md` snapshots,
 whose still-accurate content has been folded in below.
 
+## [Unreleased]
+
+### Fixed
+- `SynapticPrior.widenUncertainty` keeps the mean and raises the variance. It
+  used to add to beta alone, which lowered the mean (ADR-007).
+- `backwardPass`: only synapses observed in that pass widen their neighbors. An old
+  error is no longer replayed on later passes (ADR-007).
+
+### Added
+- `overconfidenceDecayMultiplier`: only overprediction speeds decay (ADR-007,
+  proposed). Not yet consumed by the weights.
+
 ## [v0.4.0] — 2026-12-21
 
 ### Breaking

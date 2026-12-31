@@ -306,3 +306,13 @@
 ## 2026-11-27 — codegraph tool and review
 
 - 2026-11-27 · Keep the generated Obsidian vault (`codegraph-vault/`) out of git and commit only the generator, its config and the review notes. A committed projection can never include the commit that adds it, it is fully derivable from history in seconds, and it is about 850 files of churn per regeneration. Reverse: remove the `.gitignore` entry and commit a vault snapshot if a static copy is needed for readers without Python.
+
+## 2026-12-24 — ADR-007 proposed (assigned anchors, signed error)
+
+- 2026-12-24 · Propose ADR-007 and ship its circuit fixes on one branch; leave run 1 and run 2 pre-registrations untouched and draft run 3 beside them. · Why: P1 and P3 test the formulas ADR-007 changes, and run 2 requires a new pre-registration for that. · Checked: no run 2 collection start is recorded here; the ledger itself is on Mazze's machine and was not inspected. · Reverse: revert the commit and delete the draft.
+- 2026-12-24 · Commits on this branch carry no `Signed-off-by: Mazze` trailer. That line is the study's observation trigger and only Mazze can direct its use. · Reverse: none.
+- 2026-12-24 · **Withdraw the fixed-floor half of ADR-007. ADR-003 stands: the lighthouse earns its floor.** · Why: Mazze challenged it. The draft took unwired code for a decision, argued against neglect when ADR-003 is about failure, and reversed his published essay without citing it. The withdrawn text is quoted in ADR-007 and the file is renamed to match what is left. · Reverse: none.
+- 2026-12-24 · **Record the missing signal as a proposal, not code.** Edgar asks whether to return, promote, continue or dismiss, and nothing reads the answer. Direction from Mazze, mapping from Claude. Building it needs his choice of mapping, a saved lighthouse prior and the wiring. · Reverse: delete the section.
+- 2026-12-24 · **Run 2's P3 cannot be settled on commit-only data.** Recorded in the run 3 draft. The run 2 file is not edited. · Reverse: none.
+- 2026-12-24 · **Split Edgar's "Continue": only "the goal has changed" lowers the floor.** · Why: "Continue" could also mean a false alarm. Agreed by Mazze. · Reverse: append a dated reversal.
+- 2026-12-24 · **Memory before signal before wiring, handed to Claude Code.** See `HANDOFF-graph-memory_v1.0.0.md`. · Why: wired in alone, the earned floor would sit at 0.32 and earn nothing. · Reverse: none.
