@@ -28,6 +28,8 @@ with open(plist,'wb') as f:
         'StandardOutPath':root+'/stdout.log','StandardErrorPath':root+'/stderr.log'},f)
 PY
 plutil -lint "$plist"
+# A disabled job stays disabled across reinstalls, and bootstrap then fails.
+launchctl enable "gui/$(id -u)/$label"
 launchctl bootstrap "gui/$(id -u)" "$plist"
 echo "Installed $label; polls finalized jj changes every 60 seconds"
 echo "Stop: launchctl bootout gui/$(id -u) $plist"

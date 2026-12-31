@@ -7,7 +7,7 @@ import Foundation
 final class RunTelemetryTests: XCTestCase {
 
     private func makeCore(_ label: String) -> SynapseCore {
-        SynapseCore(folderName: "ContextSynapseTests_\(label)_\(UUID().uuidString)")
+        temporaryCore(label)
     }
 
     // MARK: - DecaySnapshot

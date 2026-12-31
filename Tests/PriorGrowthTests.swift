@@ -40,7 +40,7 @@ final class PriorGrowthTests: XCTestCase {
     // MARK: - Wiring through applyFeedbackUpdate
 
     func testFeedbackHistoryStaysBounded() {
-        let core = SynapseCore(folderName: "ContextSynapseTests_PriorGrowth_\(UUID().uuidString)")
+        let core = temporaryCore("PriorGrowth")
 
         // Far more feedback events than the cap would admit if it accumulated 1:1.
         for _ in 0..<(Int(Prior.maxEvidence) + 500) {
