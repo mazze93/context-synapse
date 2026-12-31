@@ -30,8 +30,10 @@ env:
 
 jobs:
   validate:
+    # Linux by default: guardrails, SynapseCore, the CLI and the test suite.
     name: Build, test, and guardrails
-    runs-on: macos-15
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
 
     steps:
       - name: Check out repository
@@ -45,9 +47,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          xcodebuild -version
           swift --version
-          sw_vers
+          cat /etc/os-release
 
       - name: Verify required repository files
         shell: bash
@@ -135,6 +136,58 @@ jobs:
             exit 1
           }
 
+      - name: Packaging sanity checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s README.md
+          test -s SECURITY.md
+          test -s default_config.json
+          file ".build/release/${SWIFT_CLI_PRODUCT}" || true
+
+      - name: Upload CI diagnostics
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ci-diagnostics-${{ github.run_id }}
+          if-no-files-found: ignore
+          retention-days: 7
+          path: |
+            /tmp/package.json
+
+  macos:
+    # Only what Linux cannot cover: the SwiftUI app, FoundationModels and the
+    # Darwin-only code and tests.
+    name: macOS app and Darwin tests
+    runs-on: macos-15
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out repository
+        # Pinned to a full commit SHA. Dependabot (github-actions ecosystem)
+        # bumps the pin and the trailing version comment together.
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Show toolchain versions
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          swift --version
+          sw_vers
+
+      - name: Build every target, including the app, in release mode
+        shell: bash
+        run: |
+          set -euo pipefail
+          swift build -c release
+
+      - name: Run test suite
+        shell: bash
+        run: |
+          set -euo pipefail
+          swift test --parallel
+
       - name: Detect and optionally build macOS app bundle without signing
         shell: bash
         run: |
@@ -169,23 +222,13 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             build
 
-      - name: Packaging sanity checks
-        shell: bash
-        run: |
-          set -euo pipefail
-          test -s README.md
-          test -s SECURITY.md
-          test -s default_config.json
-          file ".build/release/${SWIFT_CLI_PRODUCT}" || true
-
-      - name: Upload CI diagnostics
+      - name: Upload macOS diagnostics
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ci-diagnostics-${{ github.run_id }}
+          name: macos-diagnostics-${{ github.run_id }}
           if-no-files-found: ignore
           retention-days: 7
           path: |
-            /tmp/package.json
             /tmp/xcodebuild-list.json
             .build/DerivedData/Logs/**
