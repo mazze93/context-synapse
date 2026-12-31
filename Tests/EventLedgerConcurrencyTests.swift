@@ -47,4 +47,24 @@ final class EventLedgerConcurrencyTests: XCTestCase {
         XCTAssertEqual(events.count, expected.count)
         XCTAssertEqual(Set(events.map(\.id)), expected)
     }
+
+    /// A write cut short must cost one event, not the next one as well.
+    func testEventAfterAnUnfinishedLineIsStillReadable() throws {
+        let folder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("ledger-partial-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let ledger = try EventLedger(directory: folder)
+        func event(_ id: String) -> LedgerEvent {
+            LedgerEvent(id: id, timestamp: "2026-01-02T03:04:05Z", event: "git.commit",
+                        successWeight: 1, synapseId: "s", source: "test")
+        }
+        try ledger.append(event("a"))
+        let whole = try Data(contentsOf: ledger.fileURL)
+        try (whole + whole.prefix(20)).write(to: ledger.fileURL)
+        try ledger.append(event("b"))
+        try ledger.append(event("c"))
+        let (events, skipped) = ledger.readAll()
+        XCTAssertEqual(events.map(\.id), ["a", "b", "c"])
+        XCTAssertEqual(skipped, 1)
+    }
 }

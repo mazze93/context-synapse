@@ -145,9 +145,16 @@ public final class EventLedger {
             throw LedgerError.lineTooLong(data.count)
         }
 
-        let descriptor = open(fileURL.path, O_WRONLY | O_APPEND | O_CREAT | O_CLOEXEC, 0o600)
+        let descriptor = open(fileURL.path, O_RDWR | O_APPEND | O_CREAT | O_CLOEXEC, 0o600)
         guard descriptor >= 0 else { throw LedgerError.cannotOpenForAppend(fileURL.path) }
         defer { _ = close(descriptor) }
+        // An interrupted write can leave a line without its newline. Start a new
+        // line so this event stays readable; readAll() ignores blank lines.
+        var last: UInt8 = 0x0A
+        let end = lseek(descriptor, 0, SEEK_END)
+        if end > 0, pread(descriptor, &last, 1, end - 1) == 1, last != 0x0A {
+            data.insert(0x0A, at: 0)
+        }
         var written: Int
         repeat {
             written = data.withUnsafeBytes { write(descriptor, $0.baseAddress, $0.count) }
