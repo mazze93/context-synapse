@@ -129,6 +129,30 @@ final class RecordCommandTests: XCTestCase {
         XCTAssertEqual(try run(["--record", "git.commit"]).status, 4)
     }
 
+    /// The hook branches on the exit code, so a broken stderr must not change it.
+    func testExitCodeSurvivesAnUnwritableStandardError() throws {
+        let cli = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent(".build/debug/contextsynapse")
+        var environment = ProcessInfo.processInfo.environment
+        environment["HOME"] = home.path
+        environment["CFFIXED_USER_HOME"] = home.path
+        for (arguments, status) in [(["--record", "not.an.event"], Int32(3)), (["--record"], 2), (["--user"], 2)] {
+            let process = Process()
+            process.executableURL = cli
+            process.arguments = arguments
+            process.environment = environment
+            process.standardInput = FileHandle.nullDevice
+            process.standardOutput = FileHandle.nullDevice
+            // Opened for reading only, so every write to it fails.
+            process.standardError = try XCTUnwrap(FileHandle(forReadingAtPath: "/dev/null"))
+            try process.run()
+            process.waitUntilExit()
+            XCTAssertEqual(process.terminationReason, .exit, arguments.description)
+            XCTAssertEqual(process.terminationStatus, status, arguments.description)
+        }
+    }
+
     // MARK: --export-events
 
     func testExportWritesTheStoredEventsAsCSV() throws {
