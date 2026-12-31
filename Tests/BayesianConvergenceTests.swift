@@ -11,11 +11,16 @@ final class BayesianConvergenceTests: XCTestCase {
     }
 
     @discardableResult
-    private func runProcess(executable: String, arguments: [String], in directory: URL) throws -> (status: Int32, stdout: String, stderr: String) {
+    private func runProcess(executable: String, arguments: [String], in directory: URL, home: URL) throws -> (status: Int32, stdout: String, stderr: String) {
         let process = Process()
         process.currentDirectoryURL = directory
         process.executableURL = URL(fileURLWithPath: executable)
         process.arguments = arguments
+        // Keep CLI state out of the real Application Support folder.
+        var environment = ProcessInfo.processInfo.environment
+        environment["HOME"] = home.path
+        environment["CFFIXED_USER_HOME"] = home.path
+        process.environment = environment
 
         let stdoutPipe = Pipe()
         let stderrPipe = Pipe()
@@ -213,11 +218,15 @@ final class BayesianConvergenceTests: XCTestCase {
         let tempDir = FileManager.default.temporaryDirectory
         let exportFile = tempDir.appendingPathComponent("test_cli_order_\(UUID().uuidString).json")
         let user = "cli_order_user"
+        let home = tempDir.appendingPathComponent("cli-order-home-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: home) }
 
         let exportResult = try runProcess(
             executable: executable.path,
             arguments: ["--user", user, "--export", exportFile.path, "--metadata", "suite=cli_flag_order"],
-            in: repositoryRootURL()
+            in: repositoryRootURL(),
+            home: home
         )
         XCTAssertEqual(exportResult.status, 0, "Export command failed.\nstdout:\n\(exportResult.stdout)\nstderr:\n\(exportResult.stderr)")
         XCTAssertTrue(exportResult.stdout.contains("Successfully exported state"), "Unexpected export output: \(exportResult.stdout)")
@@ -226,10 +235,15 @@ final class BayesianConvergenceTests: XCTestCase {
         let importResult = try runProcess(
             executable: executable.path,
             arguments: ["--user", user, "--import", exportFile.path, "--merge"],
-            in: repositoryRootURL()
+            in: repositoryRootURL(),
+            home: home
         )
         XCTAssertEqual(importResult.status, 0, "Import command failed.\nstdout:\n\(importResult.stdout)\nstderr:\n\(importResult.stderr)")
         XCTAssertTrue(importResult.stdout.contains("Successfully imported state"), "Unexpected import output: \(importResult.stdout)")
+
+        XCTAssertTrue(FileManager.default.fileExists(
+            atPath: home.appendingPathComponent("Library/Application Support/ContextSynapse/users/\(user)").path),
+            "CLI state did not go to the throwaway home")
 
         try? FileManager.default.removeItem(at: exportFile)
     }

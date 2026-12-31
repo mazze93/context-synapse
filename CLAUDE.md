@@ -32,10 +32,10 @@ generation (PR #13, added `Tests/SynapticCircuitTests.swift`) are also merged.
 
 | Concern | Detail |
 |---------|--------|
-| Language | Swift 5.8+, macOS 13+ only |
+| Language | Swift 6.0 tools; app is macOS 13+ only, core and CLI also build on Linux |
 | Build | `swift build -c release` |
 | Test | `swift build && swift test --parallel` — build first, some tests exec the CLI binary |
-| CI | GitHub Actions (`macos-15` runner) — build authority for merges |
+| CI | GitHub Actions — Linux (`ubuntu-24.04`) for guardrails, core, CLI and tests; `macos-15` only for the app and Darwin code |
 | Persistence | JSON files in `~/Library/Application Support/ContextSynapse/` (per-user: config, regions, lighthouse, referee, `session.json` epochs) |
 | Dependencies | None (pure Swift stdlib + Foundation) |
 
@@ -82,6 +82,7 @@ Sources/
 Tests/
   BayesianConvergenceTests.swift  # Bayesian engine + CLI-integration tests
   SynapticCircuitTests.swift      # Circuit/bedrock tests (added in PR #13)
+  RecordCommandTests.swift        # Real CLI runs of --record, --export-events, --events-summary, in a throwaway home
 
 docs/
   adr/

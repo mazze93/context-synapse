@@ -12,7 +12,7 @@ if args.contains("--session-diff") {
 let instrumentFlags = ["--record", "--export-events", "--events-summary"]
 let stateFlags = ["--fork-shadow", "--return-primary", "--promote-shadow", "--lighthouse", "--resync", "--rsa", "--referee", "--export", "--import"]
 if instrumentFlags.contains(where: args.contains) && stateFlags.contains(where: args.contains) {
-    fputs("Instrument and context/state commands cannot be combined\n", stderr)
+    writeError("Instrument and context/state commands cannot be combined\n")
     exit(2)
 }
 
@@ -22,7 +22,7 @@ var scanIndex = 1
 while scanIndex < args.count {
     if args[scanIndex] == "--user" {
         guard scanIndex + 1 < args.count, !args[scanIndex + 1].hasPrefix("--") else {
-            fputs("--user requires an identifier\n", stderr)
+            writeError("--user requires an identifier\n")
             exit(2)
         }
         selectedUser = args[scanIndex + 1]
@@ -35,7 +35,7 @@ let core: SynapseCore
 do {
     core = try SynapseCore(user: selectedUser)
 } catch {
-    fputs("Invalid --user: \(error.localizedDescription)\n", stderr)
+    writeError("Invalid --user: \(error.localizedDescription)\n")
     exit(2)
 }
 
@@ -64,7 +64,7 @@ let contextStore: ShadowContextStore
 do {
     contextStore = try ShadowContextCommand.prepare(args: args, core: core)
 } catch {
-    fputs("Context selection failed: \(error.localizedDescription)\n", stderr)
+    writeError("Context selection failed: \(error.localizedDescription)\n")
     exit(2)
 }
 
@@ -77,7 +77,7 @@ if let lighthouseIdx = args.firstIndex(of: "--lighthouse"), lighthouseIdx + 1 < 
     let label = args[lighthouseIdx + 1]
     let content = SynapseContent(id: UUID().uuidString, text: label)
     do { try contextStore.saveLighthouse(content) }
-    catch { fputs("Cannot save lighthouse: \(error.localizedDescription)\n", stderr); exit(1) }
+    catch { writeError("Cannot save lighthouse: \(error.localizedDescription)\n"); exit(1) }
 
     RavenRenderer.render(state: .perched, frameIndex: 0, lighthouseLabel: label, rotScore: 0.0)
     print("")
@@ -88,7 +88,7 @@ if let lighthouseIdx = args.firstIndex(of: "--lighthouse"), lighthouseIdx + 1 < 
 
 if args.contains("--resync") {
     do { try contextStore.clearLighthouse() }
-    catch { fputs("Cannot clear lighthouse: \(error.localizedDescription)\n", stderr); exit(1) }
+    catch { writeError("Cannot clear lighthouse: \(error.localizedDescription)\n"); exit(1) }
     RavenRenderer.render(state: .resync, frameIndex: 0, lighthouseLabel: nil, rotScore: 0.0)
     print("")
     print("\u{001B}[38;5;51m⚓ Lighthouse cleared. Set a new one with --lighthouse \"description\"\u{001B}[0m")
@@ -103,13 +103,13 @@ if let refereeIdx = args.firstIndex(of: "--referee"), refereeIdx + 1 < args.coun
     let rawMode = args[refereeIdx + 1].lowercased()
     guard let mode = RefereeMode(rawValue: rawMode) else {
         let valid = RefereeMode.allCases.map(\.rawValue).joined(separator: " | ")
-        fputs("Unknown referee mode '\(rawMode)'. Use: \(valid)\n", stderr)
+        writeError("Unknown referee mode '\(rawMode)'. Use: \(valid)\n")
         exit(1)
     }
     var refereeConfig = core.loadRefereeConfig()
     refereeConfig.mode = mode
     guard core.saveRefereeConfig(refereeConfig) else {
-        fputs("Failed to persist referee config\n", stderr)
+        writeError("Failed to persist referee config\n")
         exit(1)
     }
     print("referee mode set: \(mode.rawValue)")
@@ -120,7 +120,7 @@ if let refereeIdx = args.firstIndex(of: "--referee"), refereeIdx + 1 < args.coun
 let selectedLighthouseRecord: LighthouseRecord?
 do { selectedLighthouseRecord = try contextStore.loadLighthouse() }
 catch {
-    fputs("Cannot load selected lighthouse: \(error.localizedDescription)\n", stderr)
+    writeError("Cannot load selected lighthouse: \(error.localizedDescription)\n")
     exit(1)
 }
 
@@ -149,13 +149,13 @@ if args.contains("--rsa") {
 let exportIndex = args.firstIndex(of: "--export")
 let importIndex = args.firstIndex(of: "--import")
 if exportIndex != nil && importIndex != nil {
-    fputs("Error: --export and --import cannot be used together\n", stderr)
+    writeError("Error: --export and --import cannot be used together\n")
     exit(1)
 }
 
 if let exportIndex {
     guard exportIndex + 1 < args.count else {
-        fputs("Usage: contextsynapse --export <output-file.json> [--metadata key=value ...] [--user <id>]\n", stderr)
+        writeError("Usage: contextsynapse --export <output-file.json> [--metadata key=value ...] [--user <id>]\n")
         exit(1)
     }
     let outputFile = args[exportIndex + 1]
@@ -182,13 +182,13 @@ if let exportIndex {
         print("\u{001B}[2medgar · session folded → \(outputFile)\u{001B}[0m")
         exit(0)
     }
-    fputs("Error: Failed to export state\n", stderr)
+    writeError("Error: Failed to export state\n")
     exit(1)
 }
 
 if let importIndex {
     guard importIndex + 1 < args.count else {
-        fputs("Usage: contextsynapse --import <input-file.json> [--merge] [--user <id>]\n", stderr)
+        writeError("Usage: contextsynapse --import <input-file.json> [--merge] [--user <id>]\n")
         exit(1)
     }
     let inputFile = args[importIndex + 1]
@@ -200,7 +200,7 @@ if let importIndex {
         print(merge ? "Mode: Merged with existing data" : "Mode: Replaced existing data")
         exit(0)
     }
-    fputs("Error: Failed to import state\n", stderr)
+    writeError("Error: Failed to import state\n")
     exit(1)
 }
 
@@ -261,16 +261,16 @@ if providedQuery == nil {
 }
 
 guard let userQuery = providedQuery?.trimmingCharacters(in: .whitespacesAndNewlines), !userQuery.isEmpty else {
-    fputs("Usage: contextsynapse <your query> [--user <id>] [--app Mail] [--focus Home] [--intent Brainstorm] [--tone Casual] [--domain Work] [--time HH:MM] [--feedback good|bad] [--fault-prob 0.0-1.0]\n", stderr)
-    fputs("       contextsynapse --lighthouse \"<your primary goal>\"\n", stderr)
-    fputs("       contextsynapse --resync\n", stderr)
-    fputs("       contextsynapse --referee functional|abrasive\n", stderr)
-    fputs("       contextsynapse --rsa   (render session RSA heatmap + anchor saliency strip)\n", stderr)
-    fputs("       contextsynapse --export <output-file.json> [--metadata key=value ...] [--user <id>]\n", stderr)
-    fputs("       contextsynapse --import <input-file.json> [--merge] [--user <id>]\n", stderr)
-    fputs("       contextsynapse --record <event-type> [--synapse <id>] [--verbose]\n", stderr)
-    fputs("       contextsynapse --export-events <output.csv> [--user <id>]\n", stderr)
-    fputs("       contextsynapse --events-summary\n", stderr)
+    writeError("Usage: contextsynapse <your query> [--user <id>] [--app Mail] [--focus Home] [--intent Brainstorm] [--tone Casual] [--domain Work] [--time HH:MM] [--feedback good|bad] [--fault-prob 0.0-1.0]\n")
+    writeError("       contextsynapse --lighthouse \"<your primary goal>\"\n")
+    writeError("       contextsynapse --resync\n")
+    writeError("       contextsynapse --referee functional|abrasive\n")
+    writeError("       contextsynapse --rsa   (render session RSA heatmap + anchor saliency strip)\n")
+    writeError("       contextsynapse --export <output-file.json> [--metadata key=value ...] [--user <id>]\n")
+    writeError("       contextsynapse --import <input-file.json> [--merge] [--user <id>]\n")
+    writeError("       contextsynapse --record <event-type> [--synapse <id>] [--verbose]\n")
+    writeError("       contextsynapse --export-events <output.csv> [--user <id>]\n")
+    writeError("       contextsynapse --events-summary\n")
     exit(1)
 }
 
@@ -292,7 +292,7 @@ if let t = flagTime {
             activeTriggers.append("time.evening")
         }
     } else {
-        fputs("Warning: Invalid time format '\(t)', using current time instead\n", stderr)
+        writeError("Warning: Invalid time format '\(t)', using current time instead\n")
         let hour = Calendar.current.component(.hour, from: Date())
         if hour >= 5 && hour < 12 {
             activeTriggers.append("time.morning")
