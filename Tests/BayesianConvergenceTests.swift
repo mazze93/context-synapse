@@ -52,7 +52,7 @@ final class BayesianConvergenceTests: XCTestCase {
     }
     
     func testPriorProbabilityIncreasesWithPositiveFeedback() throws {
-        let core = SynapseCore(folderName: "ContextSynapseTests_ProbUp_\(UUID().uuidString)")
+        let core = temporaryCore("ProbUp")
         var w = core.loadOrCreateDefaultWeights()
         let key = "Create"
         let p0 = w.priors.intents[key]?.probability() ?? 0.5
@@ -69,7 +69,7 @@ final class BayesianConvergenceTests: XCTestCase {
     }
     
     func testPriorProbabilityDecreasesWithNegativeFeedback() throws {
-        let core = SynapseCore(folderName: "ContextSynapseTests_ProbDown_\(UUID().uuidString)")
+        let core = temporaryCore("ProbDown")
         var w = core.loadOrCreateDefaultWeights()
         let key = "Analyze"
         let p0 = w.priors.intents[key]?.probability() ?? 0.5
@@ -86,7 +86,7 @@ final class BayesianConvergenceTests: XCTestCase {
     }
     
     func testFaultInjectionDoesNotCrashAndReturnsMatrix() throws {
-        let core = SynapseCore(folderName: "ContextSynapseTests_Faults_\(UUID().uuidString)")
+        let core = temporaryCore("Faults")
         core.faultProbability = 0.6
         let regs = core.loadOrSeedRegions()
         let (matrix, nearest) = core.computeRegionSimilarities(regionsIn: regs)
@@ -96,7 +96,7 @@ final class BayesianConvergenceTests: XCTestCase {
     }
     
     func testCosineSimilarityToleratesMismatchedVectorLengths() throws {
-        let core = SynapseCore(folderName: "ContextSynapseTests_Cosine_\(UUID().uuidString)")
+        let core = temporaryCore("Cosine")
         let a = [1.0, 0.0, 0.0]
         let b = [1.0, 0.0]
         let s = core.cosineSimilarity(a, b)
@@ -106,7 +106,7 @@ final class BayesianConvergenceTests: XCTestCase {
     // MARK: - Export/Import Tests
     
     func testExportStateCreatesValidFile() throws {
-        let core = SynapseCore(folderName: "ContextSynapseTests_Export_\(UUID().uuidString)")
+        let core = temporaryCore("Export")
         let tempDir = FileManager.default.temporaryDirectory
         let exportFile = tempDir.appendingPathComponent("test_export_\(UUID().uuidString).json")
         
@@ -128,8 +128,8 @@ final class BayesianConvergenceTests: XCTestCase {
     }
     
     func testImportStateRestoresData() throws {
-        let core1 = SynapseCore(folderName: "ContextSynapseTests_Import1_\(UUID().uuidString)")
-        let core2 = SynapseCore(folderName: "ContextSynapseTests_Import2_\(UUID().uuidString)")
+        let core1 = temporaryCore("Import1")
+        let core2 = temporaryCore("Import2")
         
         // Modify core1 with feedback
         for _ in 0..<10 {
@@ -156,7 +156,7 @@ final class BayesianConvergenceTests: XCTestCase {
     }
     
     func testImportStateMergesDataCorrectly() throws {
-        let core = SynapseCore(folderName: "ContextSynapseTests_Merge_\(UUID().uuidString)")
+        let core = temporaryCore("Merge")
         
         // Set initial state
         for _ in 0..<5 {
@@ -166,7 +166,7 @@ final class BayesianConvergenceTests: XCTestCase {
         let alpha1 = w1.priors.intents["Create"]?.alpha ?? 0
         
         // Create export with different feedback
-        let core2 = SynapseCore(folderName: "ContextSynapseTests_Merge2_\(UUID().uuidString)")
+        let core2 = temporaryCore("Merge2")
         for _ in 0..<10 {
             core2.applyFeedbackUpdate(chosenIntent: "Create", chosenTone: "Technical", chosenDomain: "Work", positive: true)
         }
@@ -190,13 +190,13 @@ final class BayesianConvergenceTests: XCTestCase {
     }
 
     func testAssemblePromptUsesCanonicalFormat() throws {
-        let core = SynapseCore(folderName: "ContextSynapseTests_Assemble_\(UUID().uuidString)")
+        let core = temporaryCore("Assemble")
         let prompt = core.assemblePrompt(tone: "Concise", intent: "Analyze", domain: "Work", query: "Check this crash")
         XCTAssertEqual(prompt, "[Concise] [Analyze] [Work]: Check this crash")
     }
 
     func testResetToFactoryDefaultsOverwritesPersistedState() throws {
-        let core = SynapseCore(folderName: "ContextSynapseTests_Reset_\(UUID().uuidString)")
+        let core = temporaryCore("Reset")
 
         var mutatedWeights = core.loadOrCreateDefaultWeights()
         mutatedWeights.intents["Create"] = 2.75

@@ -54,7 +54,7 @@ sed '$d' "$scratch/state/seen" > "$scratch/seen"
 cp "$scratch/seen" "$scratch/state/seen"
 bash "$collector" "$scratch/repo" "$scratch/state"
 "$scratch/real-cli" --events-summary | tee "$scratch/summary"
-rg -q 'Events: 2 ' "$scratch/summary"
+grep -q 'Events: 2 ' "$scratch/summary"
 # Raw identifiers must not be persisted in the checkpoint.
 [[ $(awk 'length != 64 {n++} END {print n+0}' "$scratch/state/seen") == 0 ]]
 calls() { wc -l < "$scratch/calls" | tr -d ' '; }

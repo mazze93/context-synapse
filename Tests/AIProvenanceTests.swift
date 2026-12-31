@@ -76,19 +76,19 @@ final class AIProvenanceTests: XCTestCase {
 
     // MARK: - On-device containment (leak prevention)
 
-    /// Records carry a host fingerprint. They must persist under Application
-    /// Support (on-device) and NEVER inside the repo tree — the sink that keeps
+    /// Records carry a host fingerprint. They must persist in the core's
+    /// own storage folder (on-device) and NEVER inside the repo tree — the sink that keeps
     /// them off GitHub/CI. Portable: runs everywhere, no model required.
     func testBenchmarkRecordsStayOnDeviceNotInRepo() throws {
-        let core = SynapseCore(folderName: "ContextSynapseTests_AIRec_\(UUID().uuidString)")
+        let core = temporaryCore("AIRec")
         let report = AIBenchmarkReport(label: "t", prompt: "p",
                                        latenciesMs: [1, 2, 3],
                                        provenance: Self.stubProvenance())
         let url = try XCTUnwrap(core.recordAIBenchmark(report), "record must persist on-device")
 
         XCTAssertTrue(FileManager.default.fileExists(atPath: url.path))
-        XCTAssertTrue(url.path.contains("Application Support"),
-                      "records must live under Application Support (on-device)")
+        XCTAssertTrue(url.path.hasPrefix(core.appSupport.path + "/"),
+                      "records must live in the core's own storage folder")
 
         // Never written into the source repo (which would risk a commit/push).
         let repoRoot = URL(fileURLWithPath: #filePath)
