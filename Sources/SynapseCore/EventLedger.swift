@@ -23,6 +23,11 @@
 // Decision ref: docs/adr/ADR-006-ledger-separation.md
 
 import Foundation
+#if canImport(Darwin)
+import Darwin
+#elseif canImport(Glibc)
+import Glibc
+#endif
 
 // ─────────────────────────────────────────────────────────────────────────────
 // MARK: - LedgerEvent
@@ -77,18 +82,19 @@ public struct LedgerEvent: Codable, Equatable, Sendable {
 // MARK: - EventLedger
 // Append-only JSONL file. One event per line.
 //
-// CONCURRENCY: appends seek to end and write a single line. POSIX guarantees
-// atomicity for writes under PIPE_BUF (512 bytes minimum; 4096 on macOS). A
-// LedgerEvent line is ~200 bytes, so concurrent git hooks across repos will
-// not interleave. This sidesteps the known single-writer limitation for THIS
-// file specifically; it does not change the config.json single-writer
-// assumption documented in the Ops Manual.
+// CONCURRENCY: the file is opened with O_APPEND and each event is one write(),
+// so the kernel moves to the end and writes as a single step. Concurrent git
+// hooks cannot overwrite each other on a local disk; network file systems give
+// no such guarantee. Seeking to the end first is NOT equivalent: it lost events
+// (#74). This does not change the config.json single-writer assumption
+// documented in the Ops Manual.
 // ─────────────────────────────────────────────────────────────────────────────
 
 public final class EventLedger {
     public enum LedgerError: Error, CustomStringConvertible {
         case cannotCreateDirectory(String)
         case cannotOpenForAppend(String)
+        case incompleteWrite(String)
         case encodingFailed
         case lineTooLong(Int)
 
@@ -96,6 +102,7 @@ public final class EventLedger {
             switch self {
             case .cannotCreateDirectory(let p): return "Cannot create ledger directory: \(p)"
             case .cannotOpenForAppend(let p):   return "Cannot open ledger for append: \(p)"
+            case .incompleteWrite(let p):       return "Could not write the whole event to: \(p)"
             case .encodingFailed:               return "Failed to encode ledger event"
             case .lineTooLong(let n):
                 return "Refusing to append \(n)-byte line; atomicity guarantee holds only under 4096 bytes"
@@ -138,18 +145,22 @@ public final class EventLedger {
             throw LedgerError.lineTooLong(data.count)
         }
 
-        let fm = FileManager.default
-        if !fm.fileExists(atPath: fileURL.path) {
-            fm.createFile(atPath: fileURL.path, contents: nil,
-                          attributes: [.posixPermissions: 0o600])
+        let descriptor = open(fileURL.path, O_RDWR | O_APPEND | O_CREAT | O_CLOEXEC, 0o600)
+        guard descriptor >= 0 else { throw LedgerError.cannotOpenForAppend(fileURL.path) }
+        defer { _ = close(descriptor) }
+        // An interrupted write can leave a line without its newline. Start a new
+        // line so this event stays readable; readAll() ignores blank lines.
+        var last: UInt8 = 0x0A
+        let end = lseek(descriptor, 0, SEEK_END)
+        if end > 0, pread(descriptor, &last, 1, end - 1) == 1, last != 0x0A {
+            data.insert(0x0A, at: 0)
         }
-
-        guard let handle = FileHandle(forWritingAtPath: fileURL.path) else {
-            throw LedgerError.cannotOpenForAppend(fileURL.path)
-        }
-        defer { try? handle.close() }
-        try handle.seekToEnd()
-        try handle.write(contentsOf: data)
+        var written: Int
+        repeat {
+            written = data.withUnsafeBytes { write(descriptor, $0.baseAddress, $0.count) }
+        } while written < 0 && errno == EINTR
+        // Finishing a short write separately could interleave, so report it.
+        guard written == data.count else { throw LedgerError.incompleteWrite(fileURL.path) }
     }
 
     // ── Read ─────────────────────────────────────────────────────────────────
